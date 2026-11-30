@@ -1,0 +1,24 @@
+---
+description: Unit and integration test habits (Vitest API, Jest mobile)
+globs: "**/*.{test,spec}.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+# Testing
+
+For stack choices and layers, see [ADR-009](../../docs/decisions/009-testing-framework.md).
+
+- **API / shared packages:** Vitest
+- **Mobile:** Jest with `jest-expo` and React Native Testing Library
+- **E2E (when present):** Maestro
+
+Follow the [Testing Trophy](https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications) when deciding which kinds of tests to write.
+
+## Practices
+
+- Write tests that resemble how your software is used.
+- Test the [intention behind the system](https://kentcdodds.com/blog/how-to-know-what-to-test). Focus on behavior, [not implementation details](https://kentcdodds.com/blog/testing-implementation-details).
+- Use meaningful test descriptions that explain the expected behavior.
+- Follow the [Golden Rule of Assertions](https://www.epicweb.dev/the-golden-rule-of-assertions).
+- Keep tests simple and focused on a single piece of functionality per test.
+- Use proper test data and avoid hardcoded values when possible.

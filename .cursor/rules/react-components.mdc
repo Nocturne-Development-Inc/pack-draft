@@ -1,0 +1,29 @@
+---
+description: React and React Native component structure and performance habits
+globs: "**/*.{tsx,jsx}"
+alwaysApply: false
+---
+
+# React components
+
+Follow React best practices taught by Kent C. Dodds, Josh Comeau, and other similar experienced React engineers.
+
+Always write functional components. Write components in the following structure:
+
+1. Destructuring and manipulating props or route-related state
+2. State
+3. State extractions
+4. Callbacks
+5. Effects
+6. Computed state
+7. Render tree (return statements with rendered JSX)
+
+Write components into the existing render tree such that re-renders are minimized as much as possible, by using techniques like composition. Favor composition over inheritance (e.g. using techniques like "render props" or just rendering `children`).
+
+Avoid writing inline functions in JSX as much as possible.
+
+Always make sure to clean up effects.
+
+Avoid writing mutations directly in the function body of a component — encapsulate such logic into a function or an IIFE instead.
+
+For Expo-specific guidance, see [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md).

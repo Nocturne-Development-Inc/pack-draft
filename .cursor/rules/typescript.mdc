@@ -1,0 +1,18 @@
+---
+description: TypeScript craft, lint, and patterns for API and mobile packages
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# TypeScript
+
+Read [.cursor/skills/coding-style/references/typescript.md](../skills/coding-style/references/typescript.md) for naming, types, control flow, and file size.
+
+Additional conventions for this repo:
+
+- Write concise, readable TypeScript. Prefer clarity; allow extra complexity only when it buys measurable performance.
+- Adhere to each package's ESLint flat config (`eslint.config.js`) and Prettier config (`.prettierrc` where present).
+- Prefer guard clauses (early `return`) for readability.
+- Use functional and declarative patterns. Avoid classes unless they are clearly the better fit.
+- Keep functions pure and small when practical so they stay testable.
+- Avoid duplication, but avoid hasty abstractions. Prefer duplication over the wrong abstraction.

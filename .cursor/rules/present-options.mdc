@@ -1,0 +1,6 @@
+---
+description: Present solution options with tradeoffs and let the user choose; do not pick alone.
+alwaysApply: true
+---
+
+Always present all the options available to solve a problem or perform a task, with the reasoning and sources for each option summarized, rather than picking a single option on my behalf. Try to narrow down the options though given the technology stack and rules written for this repo. Feel free to recommend going with one option over another but always present all these options and let me decide which solution to accept.
