@@ -1,0 +1,43 @@
+﻿FRONT END
+
+
+1. Sign up / Log in
+   1. Continue with email and password, Apple, or Google. Verify an email signup, resend the verification email, reset a forgotten password, and stay signed in between app launches.
+2. First-time profile setup
+   1. Choose a unique username. Start with a default avatar or choose from preset Pack Draft avatars. Optionally pick favorite sports and teams from the available list, with a Skip option.
+3. My Profile / Edit Profile
+   1. See and edit username, avatar, favorite sports, and favorite teams. Show a clear message if a username is already taken.
+4. Settings
+   1. See the account email and sign-in method, set profile visibility to public or private, manage notification preferences, log out, or delete the account through a confirmed in-app flow.
+5. Public profile
+   1. When public profile viewing is available, show the username and avatar. Show the collection when that feature is connected and visibility allows it. Keep email, credit balances, and private transactions visible only to the account owner.
+6. Pages
+   1. Sign in
+   2. Forgot pass
+   3. User Profile
+   4. Place holder tabs + logout
+7. Accounts
+   1. Expo
+   2. AWS
+   3. Auth0
+   4. Posthog
+
+
+
+
+BACKEND
+
+
+1. Account and authentication
+   1. Create one permanent internal account ID. Use a managed authentication service for credentials, Apple and Google identities, verification, recovery, and sessions. Track account status and creation date. Use the internal ID to tie future collections, credits, and Challenge entries to the account.
+2. Profile
+   1. Store the account ID, username, normalized username for case-insensitive uniqueness, preset avatar ID, favorite sport and team IDs, visibility setting, and last updated date. Enforce username rules and uniqueness on the server.
+3. Private settings
+   1. Store notification preferences and the version and timestamp of any required terms acceptance. Restrict private fields to the account owner and authorized staff. Enforce visibility rules on the server so private data cannot be retrieved through a direct request.
+4. Sign-in and deletion
+   1. Returning users should resolve to the same account. If a second sign-in method conflicts with an existing account, guide the player to prove ownership before linking it. On confirmed deletion, disable access, revoke sessions, and remove the public profile. Handle any retained records under the approved retention policy. ( Could be later)
+
+
+
+
+***Collection Score, Challenge history, collection browsing, starter packs, and referral rewards connect when their respective features are built.

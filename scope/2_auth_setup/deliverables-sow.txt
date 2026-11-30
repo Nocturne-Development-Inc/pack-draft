@@ -1,0 +1,144 @@
+Milestone 2 — Accounts, sign-in, and staging environment
+Statement of work (condensed)
+Status: Draft for client review
+Date: 2026-11-29
+
+Purpose
+After this milestone, a tester can install the staging app (Expo build), sign up or sign in, complete a username-only profile with a generated avatar, change visibility and settings, and stay signed in. Admins promote accounts via the API. The API and database run on AWS staging, deployed from Git with CircleCI using OIDC (no AWS keys in CI).
+
+Client must provide
+• Apple Developer Program (organization) for Sign in with Apple and installing builds on iOS devices—or we ship email and Google first until the account is ready
+• Google Cloud project for Google OAuth
+• App name and bundle ID prefix
+• Client-owned AWS, Auth0, Expo, PostHog, and CircleCI; engineers get access with 2FA (no shared owner login)
+• List of admin email addresses (promotion to admin only after that email is verified)
+
+
+Deliverables — infrastructure
+
+• AWS Organization with management and staging accounts; IAM Identity Center; no long-lived IAM access keys
+• Staging environment defined in Terraform: network, RDS PostgreSQL, ECS Fargate API behind a load balancer, container registry, Secrets Manager, migration Lambda; remote state in S3 with locking
+• VPC across two availability zones: public subnets for API and load balancer, private subnets for database and migration Lambda; TLS end-to-end
+• PostgreSQL on RDS: encrypted, not public, backups retained; separate database roles for the API and for migrations (created on first migration run)
+• API on ECS (ARM64) with HTTPS staging endpoint; configuration from Secrets Manager
+• VPC endpoint so the migration Lambda can read secrets without a NAT gateway
+• Migration Lambda applies database migrations as the last step of the release pipeline; one run at a time; safe to run when already up to date
+• Documentation so another person can recreate staging from a clean checkout
+
+
+Deliverables — backend
+
+• CircleCI on pull requests: lint, typecheck, API tests with PostgreSQL, mobile tests, Terraform plan
+• CircleCI deploys to AWS using OIDC only (separate roles for app deploy and for Terraform)
+• Release on merge to main in one job: build and push image, deploy API, smoke test, run migrations last, then readiness check; migrations stay backward compatible across releases
+• Auth0 staging tenant (Terraform): email and password with verification, Google, Apple; hosted login in the system browser; stay signed in between launches; verification and password reset email only
+• Auth0 actions: token claims for email and sign-in method; block signing in with a second method when that email is already verified on another method
+• Auth0 machine-to-machine access for the API to read and update users in Auth0 when needed
+• REST API with validated requests and responses: verify Auth0 tokens; create internal account on first use; roles standard and admin stored in PostgreSQL
+• Data: users, linked Auth0 identity, profile (unique username, generated avatar color, public or private visibility), audit log of role changes
+• Endpoints for current user, username check, create and update profile, resend verification, public profile by username, admin user search and role assignment, health checks
+• First admins from a configured admin email list after verification; admins assign roles to others; admins cannot change their own role
+• Security: different response shapes for owner, admin, and public; visibility and roles enforced on the server; rate limits; no secrets in logs
+• Logs and errors sent to PostHog (identified by internal user id, not email)
+• Automated tests including concurrent username signup, profile visibility, tokens, roles, and migrations
+
+
+Deliverables — frontend
+
+• Sign up and sign in with email, Google, and Apple through Auth0 in the system browser (not custom in-app login screens); development build required
+• Stay signed in; logout clears stored tokens and local app data
+• Banner and resend for unverified email; refresh session after verification
+• First-time setup: choose username before using main tabs; survives closing the app mid-flow
+• Avatar: colored circle with initials from username; option to shuffle color when editing profile
+• Username field shows availability while typing; clear errors when taken or invalid
+• My Profile, Edit Profile, and Settings: username, avatar, email, sign-in method, public or private profile, logout
+• Placeholder main tabs for future features (Home, Packs, Collection, Marketplace, Contests, Profile)
+• Staging app points at staging API and Auth0 via Expo environment settings (no secrets in the app package)
+• Internal Expo builds with install links for testers (iOS devices registered in the Apple developer account)
+• Profile data loaded from the API into the local database for responsive screens, unless the client chooses API-only reads
+• Error reporting to PostHog after sign-in
+
+
+Acceptance criteria — infrastructure and pipeline
+
+• Staging can be rebuilt from the repo using the documented steps
+• Merging to main deploys without manual steps; database migrations run last in the same release job, then readiness is checked
+• Pipeline uses OIDC to AWS; no AWS access keys in CircleCI or the repository
+• A failed migration fails the job while the running API keeps working on the previous schema
+• A failed API deploy rolls back automatically or via documented manual rollback
+• Health endpoint responds over HTTPS on staging; the database is not reachable from the public internet
+
+
+Acceptance criteria — sign-in
+
+• Email sign-up, verification email, successful verification, and resend with rate limiting
+• Google sign-up; Apple sign-up on iOS when the Apple developer account is ready
+• Forgotten password reset by email, then sign-in with the new password
+• User remains signed in after closing the app and after about one day
+• Signing in again with the same method returns the same account
+• Signing in with another method using an already-registered verified email is blocked with a clear message and does not create a second account
+
+
+Acceptance criteria — profile and settings
+
+• New user cannot reach main tabs until a valid username is saved; closing the app during setup returns to setup
+• Two users choosing the same username at once: one succeeds, one sees username taken; names differ only by case count as the same
+• Invalid usernames are rejected (length, characters, reserved names)
+• Avatar shows correct initials and the same color on another device for the same account
+• Username and avatar color changes persist after restart
+• Private profile is hidden from other users on the public profile view; public profile shows only username and avatar color
+• Settings show the correct email and sign-in method
+
+
+Acceptance criteria — roles
+
+• Verified email on the admin list receives admin role; same address while still unverified stays a standard user
+• Admin can promote another user; the new role applies on the next API call; role change is recorded
+• Standard user cannot use admin endpoints; admin cannot change their own role
+
+
+Acceptance criteria — quality
+
+• Automated API tests pass in CircleCI
+• API logs and errors, and app errors, appear in PostHog with staging and release labels
+• Logs do not contain tokens, passwords, or email addresses
+
+
+Business logic
+
+Accounts and identity
+• Auth0 stores passwords and social sign-in. PostgreSQL stores a permanent internal user id. The Auth0 subject is stored only on the link row. Future product data will reference the internal id.
+• The first successful API call after sign-in creates the internal user and identity link in one step. Parallel first calls still produce a single user.
+• Email and sign-in method in the database stay in sync with the token on each request.
+
+Sign-in when email already exists on another method
+• If the player tries a new sign-in method and the email is already verified on a different method, sign-in is blocked and they are told to use the original method. Accounts are not linked automatically.
+
+Usernames
+• Three to twenty characters; letters, digits, and underscore; must start with a letter. Comparison is case-insensitive. Reserved names such as admin, support, and api are not allowed.
+• Two players picking the same name at the same time: the database allows only one; the other gets “username taken.”
+
+Profile and avatar
+• Profile is created at first-time setup with a required username. The server assigns a random color from a fixed palette; the app draws white initials on that circle.
+• Initials: split the username on underscores; if there are at least two parts, use the first letter of the first two parts; otherwise use the first two characters; all uppercase.
+• Default visibility for new profiles is public unless the client chooses otherwise. The owner sees full profile data when signed in. Others see only username and avatar color on a public profile. A private profile looks like “not found” to everyone except the owner.
+
+Email verification
+• Players with unverified email can still use the app; they see a banner and can resend verification. After they verify, the app refreshes the session so verified status updates.
+
+Roles and admins
+• Every account starts as standard unless promoted. Roles live in PostgreSQL, not in Auth0.
+• Addresses on the admin email list become admin once that email is verified. The list only promotes; removing an address does not demote anyone.
+• Admins can search users and set standard or admin on other accounts. An admin cannot change their own role. Every role change is logged.
+
+Releases and database changes
+• One release job deploys the API and then runs migrations. Schema changes must not break the version of the API that is already running; additive migrations are typical; breaking changes are spread across releases.
+
+Email
+• Only account verification and password reset emails, sent through Auth0 for staging.
+
+Security and privacy
+• Admin API requires admin role. Public profile responses never include email. Logs omit authentication secrets and personal data. Staging API applies rate limits on sensitive endpoints.
+
+Observability
+• Operational visibility through PostHog logs and errors, with container logs in AWS as a fallback.
