@@ -185,6 +185,19 @@
       "problemMatcher": ["$tsc", "$eslint-stylish"]
     },
     {
+      "label": "aws:login:dev",
+      "type": "shell",
+      "command": "aws login --region us-west-2 --profile development-pack-draft",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+        }
+      },
+      "presentation": { "reveal": "always", "panel": "shared", "group": "aws" },
+      "problemMatcher": []
+    },
+    {
       "label": "infra:fmt",
       "type": "shell",
       "command": "pnpm run infra:fmt",
