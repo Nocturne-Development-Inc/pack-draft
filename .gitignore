@@ -6,7 +6,6 @@ dist/
 .env.*
 !.env.example
 *.tsbuildinfo
-plans/
 
 # Personal Cursor Ponytail checkout (hooks point here; not part of this repo)
 ponytail/
