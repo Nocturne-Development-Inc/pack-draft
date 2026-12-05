@@ -7,7 +7,7 @@ infrastructure/
   bootstrap/<env>/            Local-only: state bucket (one AWS project per env)
   deployer/<env>/             Local-only: OIDC, permissions boundary, GHA roles
   environments/<env>/         ACM cert, budget, app stack (CI applies this later)
-  modules/                    Shared modules (network, database, app — next)
+  modules/                    Shared modules (network, database; app next)
   scripts/                    fmt, lint, validate, plan, apply
   STYLE.md                    Terraform style guide
   .env.example                AWS profile / region (not Terraform variables)
@@ -15,11 +15,11 @@ infrastructure/
 
 Apply `bootstrap/<env>/` and `deployer/<env>/` **only with your local AWS profile**. Never from GitHub Actions. CI later applies `environments/<env>/` only. `TF_ENV` selects the env folder for all three.
 
-| Root | Owns |
-| --- | --- |
-| `bootstrap/<env>/` | State bucket for that AWS project |
-| `deployer/<env>/` | GitHub OIDC provider, permissions boundary, `*-gha-terraform`, `*-gha-plan` |
-| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app |
+| Root                  | Owns                                                                        |
+| --------------------- | --------------------------------------------------------------------------- |
+| `bootstrap/<env>/`    | State bucket for that AWS project                                           |
+| `deployer/<env>/`     | GitHub OIDC provider, permissions boundary, `*-gha-terraform`, `*-gha-plan` |
+| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app                  |
 
 The GHA terraform role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state keys, and denied mutating deployer IAM anchors.
 
@@ -222,12 +222,11 @@ terraform output plan_role_arn
 cd ../../..
 ```
 
-
-| GitHub variable | Value |
-| --- | --- |
-| `AWS_REGION` | `us-west-2` |
+| GitHub variable          | Value                       |
+| ------------------------ | --------------------------- |
+| `AWS_REGION`             | `us-west-2`                 |
 | `AWS_ROLE_ARN_TERRAFORM` | `terraform_role_arn` output |
-| `AWS_ROLE_ARN_PLAN` | `plan_role_arn` output |
+| `AWS_ROLE_ARN_PLAN`      | `plan_role_arn` output      |
 
 ## Development environment (cert + budget)
 

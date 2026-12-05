@@ -60,3 +60,21 @@ variable "nat_mode" {
   }
 }
 
+variable "protect_resources" {
+  description = "When true, enable deletion protection and require a final snapshot on destroy."
+  type        = bool
+  default     = false
+}
+
+variable "db_min_acu" {
+  description = "Minimum Aurora Serverless v2 capacity in ACUs. 0 enables auto-pause."
+  type        = number
+  default     = 0
+}
+
+variable "db_max_acu" {
+  description = "Maximum Aurora Serverless v2 capacity in ACUs."
+  type        = number
+  default     = 1
+}
+

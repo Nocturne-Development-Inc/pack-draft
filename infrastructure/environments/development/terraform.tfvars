@@ -7,3 +7,6 @@ budget_email      = "ali@nocturnedev.ca"
 vpc_cidr          = "10.20.0.0/16"
 nat_mode          = "none"
 endpoint_az_count = 1
+protect_resources = false
+db_min_acu        = 0
+db_max_acu        = 1

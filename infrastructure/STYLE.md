@@ -46,6 +46,7 @@ resource "aws_security_group" "api" {
 
 - Use `snake_case` for every Terraform identifier: resources, data sources, modules, variables, locals, outputs.
 - Resource names describe the role, not the type: `aws_s3_bucket.terraform_state`, not `aws_s3_bucket.s3_bucket`.
+- Do not use placeholder names (`this`, `resource`, `default`). Prefer the role (`db`, `writer`, `endpoints`) or `main` when it is the primary resource of that kind in the module.
 - AWS `Name` tags and physical names use `${var.project_name}-${var.environment}-…` via `local.name_prefix`.
 - Module sources are relative paths: `source = "../../modules/network"`.
 

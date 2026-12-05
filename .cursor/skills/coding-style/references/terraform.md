@@ -18,6 +18,7 @@ Required variables come first, then variables with a default. Each variable has 
 
 - Run `terraform fmt` before committing (or `pnpm infra:fmt` from the repo root).
 - Resource, data, variable, and module names are `snake_case`.
+- Resource names describe the role, not the type. Do not use placeholders (`this`, `resource`, `default`). Prefer the role (`db`, `writer`, `endpoints`) or `main` for the primary resource of that kind. Full naming rules: [infrastructure/STYLE.md](../../../../infrastructure/STYLE.md).
 - `data` is for something that already exists. `resource` is for something Terraform creates.
 - Prefer `aws_iam_policy_document` over inline JSON. Compose documents with `source_policy_documents` when one role would otherwise collect many policies.
 - Use `depends_on` only when Terraform cannot see the dependency.
