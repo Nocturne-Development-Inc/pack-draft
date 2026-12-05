@@ -166,22 +166,22 @@ Branch: `feat/infra-network-database`
 
 Agent: `modules/network`
 
-- [ ] VPC `10.20.0.0/16` with DNS support and hostnames on.
-- [ ] Two AZs from `data "aws_availability_zones"`.
-- [ ] Public, private and isolated subnets, two of each. Separate route tables.
-- [ ] Internet gateway. Public route table with a default route.
-- [ ] `nat_mode` variable: `none`, `single`, `per_az`, with a `validation` block.
-  - [ ] `none`: no NAT, no default route in the private tables.
-  - [ ] `single` and `per_az`: NAT gateways, EIPs, and default routes in the private tables.
-- [ ] S3 gateway endpoint attached to the private route tables.
-- [ ] Interface endpoints in the private subnets: `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager`, `ssmmessages`. Private DNS on.
-- [ ] Endpoint security group: 443 from the private subnet CIDRs. In PR 4, add one ingress rule per task security group in `environments/development/` and remove the CIDR rules from the module.
-- [ ] `endpoint_az_count` variable (1 or 2). Development sets 1, so each interface endpoint has one network interface.
-- [ ] Endpoint policies: S3 gateway allows own-account buckets and the ECR layer bucket. Interface endpoints allow only principals from this account. Check image pulls, logs, secrets and ECS Exec in PR 4.
-- [ ] VPC flow logs (all traffic) to CloudWatch Logs, 30-day retention, delivery role under `/pack-draft/` with the boundary.
-- [ ] Default security group has no rules. Public subnets do not auto-assign public IPs.
-- [ ] `deployer/development` change first: the Terraform role needs `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, and `iam:PassRole` to `vpc-flow-logs.amazonaws.com`. Run `pnpm infra:deployer:apply` locally before CI applies the environment.
-- [ ] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
+- [x] VPC `10.20.0.0/16` with DNS support and hostnames on.
+- [x] Two AZs from `data "aws_availability_zones"`.
+- [x] Public, private and isolated subnets, two of each. Separate route tables.
+- [x] Internet gateway. Public route table with a default route.
+- [x] `nat_mode` variable: `none`, `single`, `per_az`, with a `validation` block.
+  - [x] `none`: no NAT, no default route in the private tables.
+  - [x] `single` and `per_az`: NAT gateways, EIPs, and default routes in the private tables.
+- [x] S3 gateway endpoint attached to the private route tables.
+- [x] Interface endpoints in the private subnets: `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager`, `ssmmessages`. Private DNS on.
+- [x] Endpoint security group: 443 from the private subnet CIDRs. In PR 4, add one ingress rule per task security group in `environments/development/` and remove the CIDR rules from the module.
+- [x] `endpoint_az_count` variable (1 or 2). Development sets 1, so each interface endpoint has one network interface.
+- [x] Endpoint policies: S3 gateway allows own-account buckets and the ECR layer bucket. Interface endpoints allow only principals from this account. Check image pulls, logs, secrets and ECS Exec in PR 4.
+- [x] VPC flow logs (all traffic) to CloudWatch Logs, 30-day retention, delivery role under `/pack-draft/` with the boundary.
+- [x] Default security group has no rules. Public subnets do not auto-assign public IPs.
+- [x] `deployer/development` change first: the Terraform role needs `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, and `iam:PassRole` to `vpc-flow-logs.amazonaws.com`. Run `pnpm infra:deployer:apply` locally before CI applies the environment.
+- [x] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
 
 Agent: `modules/database`
 
