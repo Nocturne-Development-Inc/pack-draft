@@ -27,3 +27,33 @@ output "certificate_validation_cname_value" {
   description = "DNS validation CNAME value to add at your DNS host."
   value       = local.certificate_validation.resource_record_value
 }
+
+output "vpc_id" {
+  description = "ID of the development VPC."
+  value       = module.network.vpc_id
+}
+
+output "vpc_cidr_block" {
+  description = "IPv4 CIDR of the development VPC."
+  value       = module.network.vpc_cidr_block
+}
+
+output "public_subnet_ids" {
+  description = "Public subnet IDs."
+  value       = module.network.public_subnet_ids
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet IDs."
+  value       = module.network.private_subnet_ids
+}
+
+output "isolated_subnet_ids" {
+  description = "Isolated subnet IDs."
+  value       = module.network.isolated_subnet_ids
+}
+
+output "endpoint_security_group_id" {
+  description = "Security group ID for interface VPC endpoints."
+  value       = module.network.endpoint_security_group_id
+}

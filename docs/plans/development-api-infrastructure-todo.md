@@ -175,7 +175,12 @@ Agent: `modules/network`
   - [ ] `single` and `per_az`: NAT gateways, EIPs, and default routes in the private tables.
 - [ ] S3 gateway endpoint attached to the private route tables.
 - [ ] Interface endpoints in the private subnets: `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager`, `ssmmessages`. Private DNS on.
-- [ ] Endpoint security group: 443 from the VPC CIDR (tightened to the task group in PR 4 if cleaner).
+- [ ] Endpoint security group: 443 from the private subnet CIDRs. In PR 4, add one ingress rule per task security group in `environments/development/` and remove the CIDR rules from the module.
+- [ ] `endpoint_az_count` variable (1 or 2). Development sets 1, so each interface endpoint has one network interface.
+- [ ] Endpoint policies: S3 gateway allows own-account buckets and the ECR layer bucket. Interface endpoints allow only principals from this account. Check image pulls, logs, secrets and ECS Exec in PR 4.
+- [ ] VPC flow logs (all traffic) to CloudWatch Logs, 30-day retention, delivery role under `/pack-draft/` with the boundary.
+- [ ] Default security group has no rules. Public subnets do not auto-assign public IPs.
+- [ ] `deployer/development` change first: the Terraform role needs `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, and `iam:PassRole` to `vpc-flow-logs.amazonaws.com`. Run `pnpm infra:deployer:apply` locally before CI applies the environment.
 - [ ] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
 
 Agent: `modules/database`
@@ -212,7 +217,7 @@ Agent: `environments/development`
 You:
 
 - [ ] `pnpm infra:validate`, then `pnpm infra:plan`. Read the plan.
-- [ ] Do not apply yet if you prefer to wait for PR 4. Applying now is fine and costs the endpoints (about $73 a month).
+- [ ] Do not apply yet if you prefer to wait for PR 4. Applying now is fine and costs the endpoints (about $36 a month with `endpoint_az_count = 1`, about $73 with 2) plus flow log ingestion.
 
 Done when: `pnpm infra:plan` reads and writes state in the S3 bucket and shows only network and database resources.
 
