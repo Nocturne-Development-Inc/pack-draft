@@ -1,10 +1,20 @@
-output "state_bucket_name" {
-  description = "S3 bucket that holds Terraform state and lockfiles."
-  value       = aws_s3_bucket.terraform_state.id
+output "aws_region" {
+  description = "AWS region this environment targets."
+  value       = var.aws_region
+}
+
+output "environment" {
+  description = "Environment name."
+  value       = var.environment
+}
+
+output "name_prefix" {
+  description = "Shared name prefix for resources in this environment."
+  value       = local.name_prefix
 }
 
 output "certificate_arn" {
-  description = "ACM certificate ARN for the API hostname. Pass into deployer tfvars."
+  description = "ACM certificate ARN for the API hostname."
   value       = aws_acm_certificate.api.arn
 }
 

@@ -146,7 +146,7 @@ Local Postgres defaults: `postgresql://pack:pack@localhost:5432/pack_draft` (see
 | `pnpm infra:plan` | Plan `environments/$TF_ENV` |
 | `pnpm infra:apply` | Apply `environments/$TF_ENV` |
 | `pnpm infra:check` | infra lint + validate |
-| `pnpm infra:bootstrap:validate` / `:plan` / `:apply` | Local-only bootstrap (state, cert, budget) |
+| `pnpm infra:bootstrap:validate` / `:plan` / `:apply` | Local-only bootstrap (state bucket) |
 | `pnpm infra:deployer:validate` / `:plan` / `:apply` | Local-only deployer (OIDC, GHA roles) |
 
 Run a script in one package with `pnpm --filter @pack-draft/api <script>`.

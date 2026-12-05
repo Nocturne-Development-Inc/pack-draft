@@ -6,8 +6,8 @@ Rules for code under `infrastructure/`. Run `pnpm infra:fmt` before opening a PR
 
 | Path | Role |
 | --- | --- |
-| `bootstrap/` | Local-only foundations: state bucket, ACM cert, budget |
-| `deployer/` | Local-only GitHub OIDC + elevated GHA terraform/plan roles |
+| `bootstrap/<name>/` | Local-only foundations: state bucket for that AWS project |
+| `deployer/<name>/` | Local-only GitHub OIDC + elevated GHA terraform/plan roles for that project |
 | `environments/<name>/` | Root module for one AWS account / environment (CI may apply) |
 | `modules/<name>/` | Shared building blocks called from environments |
 | `scripts/` | Lint, format, validate, plan, apply |
@@ -77,7 +77,7 @@ resource "aws_security_group" "api" {
 - Development, staging, and production are separate roots under `environments/`, each in its own AWS account (ADR-002). The first environment is `development`.
 - Never share a state file across environments.
 - Remote state uses S3 with encryption and `use_lockfile = true` once the bootstrap exists. Do not create a DynamoDB lock table.
-- Apply `bootstrap/` and `deployer/` only with local credentials and their dedicated `pnpm infra:bootstrap:*` / `infra:deployer:*` scripts. CI must never plan or apply them; the elevated GHA roles live in `deployer/`.
+- Apply `bootstrap/<name>/` and `deployer/<name>/` only with local credentials and their dedicated `pnpm infra:bootstrap:*` / `infra:deployer:*` scripts (`TF_ENV` picks the folder). CI must never plan or apply them; the elevated GHA roles live in `deployer/<name>/`.
 - Plan before apply. Prefer `pnpm infra:plan` then `pnpm infra:apply` with the saved `tfplan`.
 
 ## What not to do

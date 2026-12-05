@@ -4,23 +4,24 @@ AWS infrastructure for Pack Draft, defined in Terraform ([ADR-002](../docs/decis
 
 ```
 infrastructure/
-  bootstrap/                  Local-only: state bucket, ACM cert, budget
-  deployer/                   Local-only: OIDC, permissions boundary, GHA roles
-  environments/development/   Root module (scaffold; CI applies this later)
+  bootstrap/<env>/            Local-only: state bucket (one AWS project per env)
+  deployer/<env>/             Local-only: OIDC, permissions boundary, GHA roles
+  environments/<env>/         ACM cert, budget, app stack (CI applies this later)
   modules/                    Shared modules (network, database, app — next)
   scripts/                    fmt, lint, validate, plan, apply
   STYLE.md                    Terraform style guide
   .env.example                AWS profile / region (not Terraform variables)
 ```
 
-Apply `bootstrap/` and `deployer/` **only with your local AWS profile**. Never from GitHub Actions. CI later applies `environments/<name>/` only.
+Apply `bootstrap/<env>/` and `deployer/<env>/` **only with your local AWS profile**. Never from GitHub Actions. CI later applies `environments/<env>/` only. `TF_ENV` selects the env folder for all three.
 
 | Root | Owns |
 | --- | --- |
-| `bootstrap/` | State bucket, ACM certificate, monthly budget |
-| `deployer/` | GitHub OIDC provider, permissions boundary, `*-gha-terraform`, `*-gha-plan` |
+| `bootstrap/<env>/` | State bucket for that AWS project |
+| `deployer/<env>/` | GitHub OIDC provider, permissions boundary, `*-gha-terraform`, `*-gha-plan` |
+| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app |
 
-The GHA terraform role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state, and denied mutating deployer IAM anchors and the bootstrap certificate.
+The GHA terraform role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state keys, and denied mutating deployer IAM anchors.
 
 ## Prerequisites
 
@@ -87,7 +88,7 @@ AWS_REGION=us-west-2
 AWS_PROFILE=development-pack-draft
 ```
 
-Fill in `infrastructure/bootstrap/terraform.tfvars` (`aws_account_id`, `api_domain_name`, `budget_email`).
+Fill in `infrastructure/bootstrap/development/terraform.tfvars` (`aws_account_id`), `infrastructure/deployer/development/terraform.tfvars` (`state_bucket_name`, `aws_account_id`), and `infrastructure/environments/development/terraform.tfvars` (`api_domain_name`, `budget_email`).
 
 ```sh
 aws sts get-caller-identity --profile development-pack-draft
@@ -114,7 +115,7 @@ pnpm infra:deployer:plan
 pnpm infra:deployer:apply
 ```
 
-`TF_ENV` selects `environments/<name>/` only. Bootstrap and deployer use their own scripts (no directory override). The first environment is `development`.
+`TF_ENV` selects `bootstrap/<name>/`, `deployer/<name>/`, and `environments/<name>/`. The first environment is `development`.
 
 VS Code / Cursor: **Tasks: Run Task** → `infra:*`.
 
@@ -138,38 +139,15 @@ pnpm infra:bootstrap:plan
 pnpm infra:bootstrap:apply
 ```
 
-### 2) ACM validation CNAME
+### 2) Migrate bootstrap state to S3
 
 ```sh
-cd infrastructure/bootstrap
-terraform output certificate_validation_cname_name
-terraform output certificate_validation_cname_value
-cd ../..
-```
-
-Add that CNAME at your DNS host.
-
-### 3) Wait until the certificate is ISSUED
-
-```sh
-cd infrastructure/bootstrap
-aws acm describe-certificate \
-  --certificate-arn "$(terraform output -raw certificate_arn)" \
-  --profile development-pack-draft \
-  --region us-west-2 \
-  --query 'Certificate.Status'
-cd ../..
-```
-
-### 4) Migrate bootstrap state to S3
-
-```sh
-cd infrastructure/bootstrap
+cd infrastructure/bootstrap/development
 terraform output state_bucket_name
-cd ../..
+cd ../../..
 ```
 
-Create `infrastructure/bootstrap/backend.tf` with that bucket name:
+Create `infrastructure/bootstrap/development/backend.tf` with that bucket name:
 
 ```hcl
 terraform {
@@ -184,27 +162,22 @@ terraform {
 ```
 
 ```sh
-cd infrastructure/bootstrap
+cd infrastructure/bootstrap/development
 terraform init -migrate-state
-cd ../..
+cd ../../..
 ```
-
-### 5) Confirm the budget email
-
-Check your inbox for the AWS Budgets subscription and confirm it.
 
 ## Deployer (once, local, after bootstrap)
 
 ### 1) Fill deployer tfvars from bootstrap outputs
 
 ```sh
-cd infrastructure/bootstrap
+cd infrastructure/bootstrap/development
 terraform output state_bucket_name
-terraform output certificate_arn
-cd ../..
+cd ../../..
 ```
 
-Set `state_bucket_name`, `certificate_arn`, and `aws_account_id` in `infrastructure/deployer/terraform.tfvars`.
+Set `state_bucket_name` and `aws_account_id` in `infrastructure/deployer/development/terraform.tfvars`.
 
 ### 2) Validate, plan, apply
 
@@ -217,7 +190,7 @@ pnpm infra:deployer:apply
 
 ### 3) Migrate deployer state to S3
 
-Create `infrastructure/deployer/backend.tf` (same bucket as bootstrap):
+Create `infrastructure/deployer/development/backend.tf` (same bucket as bootstrap):
 
 ```hcl
 terraform {
@@ -232,9 +205,9 @@ terraform {
 ```
 
 ```sh
-cd infrastructure/deployer
+cd infrastructure/deployer/development
 terraform init -migrate-state
-cd ../..
+cd ../../..
 ```
 
 ### 4) GitHub
@@ -243,10 +216,10 @@ cd ../..
 2. Add repository variables from deployer outputs:
 
 ```sh
-cd infrastructure/deployer
+cd infrastructure/deployer/development
 terraform output terraform_role_arn
 terraform output plan_role_arn
-cd ../..
+cd ../../..
 ```
 
 
@@ -256,6 +229,56 @@ cd ../..
 | `AWS_ROLE_ARN_TERRAFORM` | `terraform_role_arn` output |
 | `AWS_ROLE_ARN_PLAN` | `plan_role_arn` output |
 
+## Development environment (cert + budget)
+
+Each env owns its API hostname, ACM certificate, and monthly budget. After bootstrap exists:
+
+```sh
+pnpm infra:validate
+pnpm infra:plan
+# if cert/budget already exist from an older bootstrap, import them first (see below)
+pnpm infra:apply
+```
+
+```sh
+cd infrastructure/environments/development
+terraform output certificate_validation_cname_name
+terraform output certificate_validation_cname_value
+cd ../../..
+```
+
+Add that CNAME at your DNS host, then wait until the certificate is `ISSUED`:
+
+```sh
+cd infrastructure/environments/development
+aws acm describe-certificate \
+  --certificate-arn "$(terraform output -raw certificate_arn)" \
+  --profile development-pack-draft \
+  --region us-west-2 \
+  --query 'Certificate.Status'
+cd ../../..
+```
+
+Confirm the budget email subscription in your inbox after the budget is under this root.
+
+### Moving cert/budget out of bootstrap state
+
+If bootstrap already managed them, remove from bootstrap state **without destroying**, then import into the env root:
+
+```sh
+cd infrastructure/bootstrap/development
+terraform state rm aws_acm_certificate.api
+terraform state rm aws_budgets_budget.monthly
+
+cd ../../environments/development
+terraform init
+terraform import aws_acm_certificate.api arn:aws:acm:us-west-2:105558605817:certificate/7ade3ed7-c1e8-4066-9a57-5684d4cc9e0d
+terraform import aws_budgets_budget.monthly 105558605817:pack-draft-development-monthly
+cd ../../..
+```
+
+Then plan bootstrap (no cert/budget destroy) and plan the env (no cert/budget create). You already finished the cert move; only the budget `state rm` / `import` remains.
+
 ## Current state
 
-Bootstrap and deployer roots are in place (local state until you migrate). The environment root is still a provider + variables scaffold. Next: modules for network, Aurora Serverless v2, and a standard ECS API (private subnets, our own ALB). No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.
+Bootstrap owns the state bucket only. The development env root owns the ACM certificate and monthly budget; network/database/app modules come next. No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.

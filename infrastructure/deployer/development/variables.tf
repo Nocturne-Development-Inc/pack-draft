@@ -41,8 +41,3 @@ variable "state_bucket_name" {
   description = "Terraform state bucket from bootstrap (state_bucket_name output)."
   type        = string
 }
-
-variable "certificate_arn" {
-  description = "ACM certificate ARN from bootstrap (certificate_arn output). Denied for mutation by the GHA terraform role."
-  type        = string
-}

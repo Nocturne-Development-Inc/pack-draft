@@ -222,13 +222,39 @@ data "aws_iam_policy_document" "terraform_permissions" {
   }
 
   statement {
-    sid    = "AcmReadCertificate"
+    sid    = "AcmManageCertificate"
     effect = "Allow"
     actions = [
+      "acm:RequestCertificate",
       "acm:DescribeCertificate",
       "acm:GetCertificate",
       "acm:ListCertificates",
       "acm:ListTagsForCertificate",
+      "acm:DeleteCertificate",
+      "acm:UpdateCertificateOptions",
+      "acm:AddTagsToCertificate",
+      "acm:RemoveTagsFromCertificate",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "BudgetsManage"
+    effect = "Allow"
+    actions = [
+      "budgets:ViewBudget",
+      "budgets:ModifyBudget",
+      "budgets:DescribeBudgetAction",
+      "budgets:DescribeBudgetActionHistories",
+      "budgets:DescribeBudgetActionsForAccount",
+      "budgets:DescribeBudgetActionsForBudget",
+      "budgets:CreateBudgetAction",
+      "budgets:DeleteBudgetAction",
+      "budgets:UpdateBudgetAction",
+      "budgets:ExecuteBudgetAction",
+      "budgets:TagResource",
+      "budgets:UntagResource",
+      "budgets:ListTagsForResource",
     ]
     resources = ["*"]
   }
@@ -356,17 +382,12 @@ data "aws_iam_policy_document" "terraform_permissions" {
       "iam:RemoveClientIDFromOpenIDConnectProvider",
       "iam:TagOpenIDConnectProvider",
       "iam:UntagOpenIDConnectProvider",
-      "acm:DeleteCertificate",
-      "acm:UpdateCertificateOptions",
-      "acm:AddTagsToCertificate",
-      "acm:RemoveTagsFromCertificate",
     ]
     resources = [
       aws_iam_role.terraform.arn,
       aws_iam_role.plan.arn,
       aws_iam_policy.permissions_boundary.arn,
       aws_iam_openid_connect_provider.github.arn,
-      var.certificate_arn,
     ]
   }
 }

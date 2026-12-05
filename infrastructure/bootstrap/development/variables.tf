@@ -30,19 +30,3 @@ variable "aws_account_id" {
     error_message = "aws_account_id must be a 12-digit account ID."
   }
 }
-
-variable "api_domain_name" {
-  description = "Public hostname for the API (ACM certificate)."
-  type        = string
-}
-
-variable "budget_limit_usd" {
-  description = "Monthly AWS cost budget in USD."
-  type        = number
-  default     = 150
-}
-
-variable "budget_email" {
-  description = "Email for budget alerts at 80% and 100%."
-  type        = string
-}

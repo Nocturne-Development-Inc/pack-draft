@@ -46,7 +46,7 @@ Region: `us-west-2`. Compute: standard ECS on Fargate (ARM64) behind our own ALB
 - [x] Install tflint: `brew install --cask terraform-linters/tap/tflint`.
 - [x] Confirm both: `terraform version` and `tflint --version`.
 - [x] Run `aws login` for profile `development-pack-draft` (the session has expired).
-- [x] Copy `infrastructure/.env.example` to `infrastructure/.env`. Set `AWS_PROFILE=development-pack-draft`, `AWS_REGION=us-west-2`, `TF_ENV=development`. (The example file still says `pack-draft-staging`. PR 3 fixes it.)
+- [x] Copy `infrastructure/.env.example` to `infrastructure/.env`. Set `AWS_PROFILE=development-pack-draft`, `AWS_REGION=us-west-2`, `TF_ENV=development`.
 - [x] Confirm the Region in AWS Settings > View all projects > Overview > Additional Info > Region.
 - [x] Run `aws freetier get-account-plan-state --profile development-pack-draft`.
 - [x] If the plan is `FREE`, check the supported-services list for Aurora Serverless v2, ECS, ELB and VPC endpoints, or upgrade to the paid plan.
@@ -91,18 +91,16 @@ Done when: the doc, the ADR notes, and the infra README all agree.
 
 Branch: `feat/infra-bootstrap`
 
-Agent: create local-only `infrastructure/bootstrap/` (state, cert, budget) and `infrastructure/deployer/` (OIDC, boundary, GHA roles), each with `versions.tf`, `providers.tf`, `variables.tf`, `main.tf`, `outputs.tf`, and one file per concern.
+Agent: create local-only `infrastructure/bootstrap/<env>/` (state bucket) and `infrastructure/deployer/<env>/` (OIDC, boundary, GHA roles), each with `versions.tf`, `providers.tf`, `variables.tf`, `main.tf`, `outputs.tf`, and one file per concern. ACM cert and monthly budget live in `environments/development/`. `TF_ENV` selects bootstrap, deployer, and environments folders.
 
-- [x] Bootstrap variables: `project_name`, `environment`, `aws_region`, `api_domain_name`, `budget_limit_usd`, `budget_email` (via `terraform.tfvars`).
+- [x] Bootstrap variables: `project_name`, `environment`, `aws_region`, `aws_account_id` (via `terraform.tfvars`).
 - [x] `bootstrap/state.tf`: S3 bucket for Terraform state.
   - [x] Versioning on.
   - [x] Server-side encryption on.
   - [x] All public access blocked.
   - [x] Bucket policy denying non-TLS requests.
   - [x] Lifecycle rule to expire old noncurrent versions after 90 days.
-- [x] `bootstrap/certificate.tf`: `aws_acm_certificate` for `api_domain_name`, DNS validation. No validation resource. Output validation CNAME name and value.
-- [x] `bootstrap/budget.tf`: monthly `aws_budgets_budget` with an email alert at 80% and 100%.
-- [x] Deployer variables: `github_repository` (`Nocturne-Development-Inc/pack-draft`), `state_bucket_name`, `certificate_arn` (from bootstrap outputs).
+- [x] Deployer variables: `github_repository` (`Nocturne-Development-Inc/pack-draft`), `state_bucket_name` (from bootstrap outputs).
 - [x] `deployer/github_oidc.tf`: `aws_iam_openid_connect_provider` for `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 - [x] `deployer/boundary.tf`: permissions boundary policy.
   - [x] Allows ECR, ECS, CloudWatch Logs, `secretsmanager:GetSecretValue`, `iam:PassRole` to `ecs-tasks.amazonaws.com`, and the `ssmmessages` actions.
@@ -112,39 +110,53 @@ Agent: create local-only `infrastructure/bootstrap/` (state, cert, budget) and `
   - [x] Permissions policy built with `aws_iam_policy_document`, scoped to the services in the plan.
   - [x] IAM actions limited to `role/pack-draft/*` and only with our boundary attached.
   - [x] `iam:PassRole` limited to `role/pack-draft/*` with `iam:PassedToService = ecs-tasks.amazonaws.com`.
-  - [x] Explicit deny on the boundary policy, the OIDC provider, the certificate, and its own role.
+  - [x] Explicit deny on the boundary policy, the OIDC provider, and its own role.
+  - [x] ACM manage (request/describe/delete/tag) so the env root can own the API certificate.
+  - [x] Budgets manage so the env root can own the monthly cost budget.
   - [x] S3 access to state keys under `development/*` only; deny `bootstrap/*` and `deployer/*`.
   - [x] `iam:CreateServiceLinkedRole` for ECS, ELB, RDS and Application Auto Scaling.
 - [x] `deployer/plan_role.tf`: `pack-draft-development-gha-plan` role.
   - [x] Trust: subject `repo:<repo>:pull_request`.
   - [x] `ReadOnlyAccess` plus write on the state `.tflock` key.
-- [x] Outputs: bootstrap (bucket, cert, CNAME); deployer (OIDC, boundary, role ARNs).
+- [x] `environments/development/certificate.tf`: `aws_acm_certificate` for `api_domain_name`, DNS validation. No validation resource. Output validation CNAME name and value.
+- [x] `environments/development/budget.tf`: monthly `aws_budgets_budget` with an email alert at 80% and 100%.
+- [x] Outputs: bootstrap (bucket); deployer (OIDC, boundary, role ARNs); development env (cert ARN, CNAME).
 - [x] Dedicated `pnpm infra:bootstrap:*` and `infra:deployer:*` scripts (no `TF_DIR`). `terraform.tfvars` per root; `.env` for AWS auth only.
 - [x] Make sure `.gitignore` covers `*.tfstate`, `.terraform/`, `tfplan`, `tfdestroy`.
 
 You:
 
-- [x] Fill in `bootstrap/terraform.tfvars`.
+- [x] Fill in `bootstrap/development/terraform.tfvars`.
 - [x] `pnpm infra:fmt`, `pnpm infra:bootstrap:validate`, `pnpm infra:bootstrap:plan`. Read the plan.
 - [x] `pnpm infra:bootstrap:apply`.
-- [ ] Add the ACM validation CNAME at your DNS host.
-- [ ] Wait until the certificate status is `ISSUED` (`aws acm describe-certificate`).
 - [x] Add a `backend "s3"` block for bootstrap (`key = bootstrap/terraform.tfstate`, `use_lockfile = true`). Run `terraform init -migrate-state`.
 - [x] Confirm the budget email subscription.
-- [ ] Fill in `deployer/terraform.tfvars` (`state_bucket_name`, `certificate_arn` from bootstrap outputs).
-- [ ] `pnpm infra:deployer:validate`, `pnpm infra:deployer:plan`. Read the role trust policies and the boundary.
-- [ ] `pnpm infra:deployer:apply`.
-- [ ] Migrate deployer state (`key = deployer/terraform.tfstate`, `use_lockfile = true`).
-- [ ] In GitHub, create the `development` Environment. Add required reviewers only if you chose an approval gate.
-- [ ] In GitHub, add repository variables: `AWS_REGION`, `AWS_ROLE_ARN_TERRAFORM`, `AWS_ROLE_ARN_PLAN`.
-- [ ] Commit and push.
+- [x] Split into `bootstrap/development/` and `deployer/development/` (`TF_ENV` selects bootstrap, deployer, and environments).
+- [x] Cert moved: `terraform state rm aws_acm_certificate.api` in bootstrap, then `terraform import` into `environments/development`.
+- [x] Budget move: `terraform state rm aws_budgets_budget.monthly` in bootstrap, then `terraform import aws_budgets_budget.monthly 105558605817:pack-draft-development-monthly` in development.
+- [x] Fill in `environments/development/terraform.tfvars` (`api_domain_name`, `budget_email`).
+- [x] `pnpm infra:bootstrap:plan` (output cleanup / no resource destroy), then `pnpm infra:bootstrap:apply` if only outputs change.
+- [x] `pnpm infra:validate`, `pnpm infra:plan` for development (no cert/budget create after import).
+- [x] Add the ACM validation CNAME at your DNS host.
+- [x] Wait until the certificate status is `ISSUED` (`aws acm describe-certificate`).
+- [x] Fill in `deployer/development/terraform.tfvars` (`state_bucket_name` from bootstrap outputs).
+- [x] `pnpm infra:deployer:validate`, `pnpm infra:deployer:plan`. Read the role trust policies and the boundary.
+- [x] `pnpm infra:deployer:apply`.
+- [x] Migrate deployer state (`key = deployer/terraform.tfstate`, `use_lockfile = true`) under `deployer/development/`.
+- [x] In GitHub, create the `development` Environment. Add required reviewers only if you chose an approval gate.
+- [x] In GitHub, add repository variables: `AWS_REGION`, `AWS_ROLE_ARN_TERRAFORM`, `AWS_ROLE_ARN_PLAN`.
+- [x] Commit and push.
 
 certificate_arn = "arn:aws:acm:us-west-2:105558605817:certificate/7ade3ed7-c1e8-4066-9a57-5684d4cc9e0d"
 certificate_validation_cname_name = "\_4b91899a08a578ee6b279f8742d5b769.packdraft-dev-api.nocturnedev.ca."
 certificate_validation_cname_value = "\_80a4adfaa5091fe8671b3bfcaaed96eb.wzccmgtwzk.acm-validations.aws."
 state_bucket_name = "pack-draft-development-terraform-state-105558605817"
+oidc_provider_arn = "arn:aws:iam::105558605817:oidc-provider/token.actions.githubusercontent.com"
+permissions_boundary_arn = "arn:aws:iam::105558605817:policy/pack-draft/pack-draft-development-permissions-boundary"
+plan_role_arn = "arn:aws:iam::105558605817:role/pack-draft/pack-draft-development-gha-plan"
+terraform_role_arn = "arn:aws:iam::105558605817:role/pack-draft/pack-draft-development-gha-terraform"
 
-Done when: the certificate is `ISSUED`, bootstrap and deployer state are in S3, and the role ARNs are in GitHub.
+Done when: the certificate is `ISSUED` under the development env state, bootstrap and deployer state are in S3, and the role ARNs are in GitHub.
 
 ---
 
@@ -180,7 +192,7 @@ Agent: `modules/database`
 Agent: rename the scaffold and update everything that names the environment
 
 - [x] `git mv infrastructure/environments/staging infrastructure/environments/development`.
-- [x] `variables.tf`: `environment` default `development`. The `validation` block allows `development`, `staging` and `production`. Update the error message.
+- [x] `variables.tf`: `environment` default `development`, locked to `development` (same pattern as bootstrap/deployer). `api_domain_name` required for the ACM cert.
 - [x] `infrastructure/scripts/_lib.sh`: default `TF_ENV` is `development`.
 - [x] `infrastructure/.env.example`: `TF_ENV=development`, `TF_VAR_environment=development`, `AWS_PROFILE=development-pack-draft`, `AWS_REGION=us-west-2`. Update the comment that lists the environment names.
 - [ ] Root `README.md` lines that say "AWS staging scaffold" and "default staging". `infrastructure/README.md` layout block.
@@ -221,7 +233,7 @@ Agent: `modules/app`
 - [ ] S3 bucket for ALB access logs: encryption, public access blocked, bucket policy for the regional ELB log delivery account, 30-day expiry, `force_destroy = !var.protect_resources`.
 - [ ] ALB in the public subnets: `enable_deletion_protection = var.protect_resources`, `drop_invalid_header_fields = true`, access logs on.
 - [ ] Target group: type `ip`, port 3000, protocol HTTP, health check `/health`, short deregistration delay.
-- [ ] HTTPS listener (443) with the bootstrap certificate (looked up with `data "aws_acm_certificate"`, `statuses = ["ISSUED"]`) and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
+- [ ] HTTPS listener (443) with the env-root certificate (`aws_acm_certificate.api` ARN, or a module input) and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
 - [ ] HTTP listener (80) redirecting to 443.
 - [ ] IAM roles, all with path `/pack-draft/` and the boundary attached:
   - [ ] Task execution role: `AmazonECSTaskExecutionRolePolicy` plus `GetSecretValue` on the database secret. Trust with `aws:SourceAccount` and a cluster-scoped `aws:SourceArn`.
