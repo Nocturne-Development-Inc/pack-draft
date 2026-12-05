@@ -98,3 +98,9 @@ If staging must mirror **live** games during QA, expect the **same commercial li
 ## Note
 
 Figures are **US list, on-demand, 2026-11-08 era** where ADRs cite pricing; they exclude tax, egress spikes, and client discounts. They are **sums and ranges from proposed ADRs**, not invoices. **Do not quote to the client as committed spend** until vendors and AWS bills are validated. Reconcile this file when any decision ADR is accepted or its cost section changes.
+
+## Amendment (2026-12-04)
+
+The first environment is **development**. Its AWS floor is about **$135–140/mo** (VPC interface endpoints, ALB, 2 Fargate tasks; Aurora paused most of the time). See [development API infrastructure](../development_api_infrastructure.md).
+
+**Staging will use the same shape** in its own account, so expect a similar AWS floor there. That replaces the older ~$74 compute+DB rollup above for the always-on backend once staging is built this way. SaaS, Expo, E2E, and sports-data lines in this file are unchanged.

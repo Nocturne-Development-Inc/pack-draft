@@ -359,3 +359,7 @@ Effort to set up, also an estimate:
 - PostgreSQL template databases: [docs](https://www.postgresql.org/docs/current/manage-ag-templatedbs.html)
 - npm download counts: npm downloads API, week of 2026-11-01 to 2026-11-07
 - Lendable Mobile Quality Engineer posting and other job postings (see "How comparable products do it")
+
+## Amendment (2026-12-04)
+
+Server unit and integration tests run on **GitHub Actions** for now (Postgres service container, `pnpm check`). CircleCI remains the ADR decision for later; it is not used while development infrastructure is stood up.

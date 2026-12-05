@@ -365,3 +365,11 @@ Project:
 - [Pack Draft development feature scope](../../scope/project_scope.md)
 - [ADR-001: Use PostgreSQL as the primary database](./001-primary-database.md)
 - [ADR-002: Use AWS as the cloud provider](./002-cloud-provider.md)
+
+## Amendment (2026-12-04)
+
+The first environment is **development**, not staging. Staging and production follow later, each in its own AWS account.
+
+For development we use a **standard ECS service** on Fargate ARM64 behind our own ALB. **No Express Mode.** Tasks run in **private subnets** with VPC endpoints and no NAT by default (`nat_mode = "none"`). Development runs **2 tasks** (0.5 vCPU, 1 GB each; autoscaling 2 to 4).
+
+**GitHub Actions with OIDC** replaces CircleCI for plans, applies, deploys, and tests for now. See [development API infrastructure](../development_api_infrastructure.md).

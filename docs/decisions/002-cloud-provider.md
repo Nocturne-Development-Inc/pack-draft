@@ -211,3 +211,9 @@ Project:
 
 - [Pack Draft development feature scope](../../scope/project_scope.md)
 - [ADR-001: Use PostgreSQL as the primary database](./001-primary-database.md)
+
+## Amendment (2026-12-04)
+
+**Development and staging** use **Aurora Serverless v2** (PostgreSQL 17, scale to zero) instead of a small always-on RDS instance. Production still starts on RDS Multi-AZ as decided above; revisit Aurora for production separately.
+
+Terraform remote state uses an **S3 backend with `use_lockfile = true`**. There is no DynamoDB lock table.
