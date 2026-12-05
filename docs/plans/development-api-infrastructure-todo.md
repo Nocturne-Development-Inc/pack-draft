@@ -81,7 +81,7 @@ Agent:
 
 You:
 
-- [ ] Review and commit. Push with `git push -u origin HEAD`.
+- [x] Review and commit. Push with `git push -u origin HEAD`.
 
 Done when: the doc, the ADR notes, and the infra README all agree.
 
