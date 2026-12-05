@@ -4,7 +4,7 @@ AWS infrastructure for Pack Draft, defined in Terraform ([ADR-002](../docs/decis
 
 ```
 infrastructure/
-  environments/staging/   Root module (scaffold)
+  environments/development/   Root module (scaffold)
   modules/                Shared modules (network, database, app — next)
   scripts/                fmt, lint, validate, plan, apply
   STYLE.md                Terraform style guide
@@ -82,24 +82,24 @@ Scripts load `infrastructure/.env` before plan and apply. `.env` is gitignored.
 
 From the **repo root** (bash or PowerShell — same `pnpm` commands):
 
-| Command | What it does |
-| --- | --- |
-| `pnpm infra:fmt` | `terraform fmt -recursive` |
-| `pnpm infra:lint` | fmt check + tflint |
+| Command               | What it does                                 |
+| --------------------- | -------------------------------------------- |
+| `pnpm infra:fmt`      | `terraform fmt -recursive`                   |
+| `pnpm infra:lint`     | fmt check + tflint                           |
 | `pnpm infra:validate` | `terraform init -backend=false` + `validate` |
-| `pnpm infra:plan` | init + plan → `tfplan` (the “build”) |
-| `pnpm infra:apply` | apply saved `tfplan`, or interactive apply |
-| `pnpm infra:check` | lint + validate |
+| `pnpm infra:plan`     | init + plan → `tfplan` (the “build”)         |
+| `pnpm infra:apply`    | apply saved `tfplan`, or interactive apply   |
+| `pnpm infra:check`    | lint + validate                              |
 
 Or call the scripts directly:
 
 **macOS / Linux:** `./infrastructure/scripts/plan.sh`  
-**Windows (Git Bash or WSL):** same paths. From PowerShell without bash, run Terraform yourself from `infrastructure\environments\staging` after loading `.env` values into the session.
+**Windows (Git Bash or WSL):** same paths. From PowerShell without bash, run Terraform yourself from `infrastructure\environments\<TF_ENV>` after loading `.env` values into the session.
 
-`TF_ENV` (default `staging`) selects `environments/<name>/`.
+`TF_ENV` selects `environments/<name>/`. The first environment is `development` (see [development API infrastructure](../docs/development_api_infrastructure.md)).
 
 VS Code / Cursor: **Tasks: Run Task** → `infra:*`.
 
 ## Current state
 
-Staging is a provider + variables scaffold only. Next modules: network, RDS, ECS (Express Mode API + worker). State stays local until you copy `backend.tf.example` over `backend.tf` and create the S3 bucket and DynamoDB lock table.
+The environment root is still a provider + variables scaffold. Next: bootstrap (S3 state with `use_lockfile`, OIDC roles), then modules for network, Aurora Serverless v2, and a standard ECS API (private subnets, our own ALB). No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.

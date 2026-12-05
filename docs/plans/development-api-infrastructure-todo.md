@@ -1,0 +1,378 @@
+# Development API infrastructure: todo list
+
+Source plan: `docs/staging_api_infrastructure_0e806988.md`. PR 1 rewrites it for the development environment and renames it to `docs/development_api_infrastructure.md`.
+
+The first environment is **development**, not staging. Development lives in the AWS account behind profile `development-pack-draft`. Staging and production come later, each in its own AWS account with its own bootstrap root (STYLE.md already requires separate accounts).
+
+Region: `us-west-2`. Compute: standard ECS on Fargate (ARM64) behind our own ALB. No Express Mode. Aurora Serverless v2 scaling to zero is the only cost shortcut.
+
+## How to use this list
+
+- `[ ]` not started, `[x]` done.
+- **You** means you run it on your machine or in AWS or GitHub. The agent does not install tools, run `terraform init`, apply, or push.
+- **Agent** means the agent writes the code or docs.
+- Each PR is small and merges on its own. There are no Jira tickets for this work, so branches are `feat/<short-description>` and commits are `type: description` (for example `feat: add infra bootstrap root`).
+- Never push from the agent. After each PR is committed locally, run `git push -u origin HEAD` yourself.
+- Run `pnpm infra:fmt` and `pnpm infra:check` before every infra PR.
+
+## Decisions already made
+
+- [x] Standard ECS on Fargate, ARM64. No Express Mode.
+- [x] HTTPS on a hostname you own. The random ALB name is not used by clients.
+- [x] DNS is manual. You add the certificate validation CNAME once and the ALB CNAME after each rebuild.
+- [x] Tasks in private subnets, VPC endpoints, no NAT gateway (`nat_mode = "none"` by default).
+- [x] Scoped Terraform role with a permissions boundary.
+- [x] GitHub Actions for everything for now, including tests. CircleCI is not used.
+- [x] A teardown path for everything Terraform creates.
+- [x] The environment is named `development`. The allowed environment names become `development`, `staging` and `production`. The existing `environments/staging` scaffold is renamed to `environments/development`. Nothing has been created in AWS yet, so there is nothing to migrate.
+- [x] Development deploys from `main` on every merge, with `protect_resources = false` so it can be destroyed and rebuilt freely.
+
+## Decisions still open (defaults in brackets)
+
+- [ ] API hostname, for example `dev-api.<yourdomain>`. **Needed before PR 2.**
+- [ ] Approval gate on the `development` GitHub Environment [none: applies and deploys run on merge to `main`. Alternative: add required reviewers so `infra-apply` waits for you].
+- [ ] Separate read-only plan role for PR plans [yes].
+- [ ] Task definition owner [Terraform creates it, CI owns image rollouts].
+- [ ] Include the `infra-destroy.yml` workflow as well as the local script [yes].
+- [ ] AWS WAF on the ALB [not now].
+- [ ] Move bootstrap state into the S3 bucket after creation [yes].
+- [ ] Sizing and counts: 2 tasks, 0.5 vCPU, 1 GB, autoscaling 2 to 4 [as listed].
+
+---
+
+## Phase 0: Prerequisites (you)
+
+- [x] Install Terraform 1.17.2 or newer: `brew install hashicorp/tap/terraform`.
+- [x] Install tflint: `brew install --cask terraform-linters/tap/tflint`.
+- [x] Confirm both: `terraform version` and `tflint --version`.
+- [x] Run `aws login` for profile `development-pack-draft` (the session has expired).
+- [x] Copy `infrastructure/.env.example` to `infrastructure/.env`. Set `AWS_PROFILE=development-pack-draft`, `AWS_REGION=us-west-2`, `TF_ENV=development`. (The example file still says `pack-draft-staging`. PR 3 fixes it.)
+- [x] Confirm the Region in AWS Settings > View all projects > Overview > Additional Info > Region.
+- [x] Run `aws freetier get-account-plan-state --profile development-pack-draft`.
+- [x] If the plan is `FREE`, check the supported-services list for Aurora Serverless v2, ECS, ELB and VPC endpoints, or upgrade to the paid plan.
+- [x] Check the spend limit in AWS Settings > Billing. Raise it if about $140 a month plus usage would hit it.
+- [ ] Confirm your AWS identity can create IAM roles and an OIDC provider. If an SCP blocks either, stop and tell the agent before PR 2.
+- [ ] Pick the API hostname and tell the agent.
+- [ ] Confirm you can add CNAME records at your DNS host.
+- [ ] Confirm the GitHub repo `Nocturne-Development-Inc/pack-draft` allows creating Environments and repository variables.
+
+Done when: `terraform version` works, `aws sts get-caller-identity --profile development-pack-draft` works, and the plan state and spend limit are known.
+
+---
+
+## PR 1: Doc rewrite and ADR notes
+
+Branch: `feat/development-infra-docs`
+
+Agent:
+
+- [x] Rewrite `docs/staging_api_infrastructure_0e806988.md` for the development environment, and rename it to `docs/development_api_infrastructure.md` (`git mv`). Match the plan: standard ECS, private subnets with endpoints, HTTPS, bootstrap root, OIDC roles, teardown, new cost estimate.
+- [x] Remove the Express Mode sections and risks, including "Why Express Mode needs public subnets".
+- [x] Add a short amendment to `docs/decisions/003-api-runtime-and-compute.md`:
+  - [x] The first environment is `development`. Staging and production follow in their own accounts.
+  - [x] Standard ECS, no Express Mode.
+  - [x] Tasks in private subnets with VPC endpoints.
+  - [x] GitHub Actions OIDC in place of CircleCI.
+  - [x] 2 tasks in development.
+- [x] Add a short amendment to `docs/decisions/009-testing-framework.md`: tests run on GitHub Actions for now.
+- [x] Add a short amendment to `docs/decisions/011-staging-monthly-cost-estimate.md`: the development environment costs about $135 to $140 a month, and staging will have the same shape. Keep the file name.
+- [x] Add a short amendment to `docs/decisions/002-cloud-provider.md`: Aurora Serverless v2 for development and staging, S3 `use_lockfile` instead of a DynamoDB lock table.
+- [x] Update `infrastructure/README.md` "Current state" and `infrastructure/STYLE.md` "State and environments" (S3 `use_lockfile`, not DynamoDB).
+
+You:
+
+- [x] Review and commit. Push with `git push -u origin HEAD`.
+
+Done when: the doc, the ADR notes, and the infra README all agree.
+
+---
+
+## PR 2: Bootstrap root
+
+Branch: `feat/infra-bootstrap`
+
+Agent: create `infrastructure/bootstrap/` with `versions.tf`, `providers.tf`, `variables.tf`, `main.tf`, `outputs.tf`, and one file per concern.
+
+- [ ] Variables: `project_name`, `environment`, `aws_region`, `github_repository` (`Nocturne-Development-Inc/pack-draft`), `api_domain_name`, `budget_limit_usd`, `budget_email`.
+- [ ] `state.tf`: S3 bucket for Terraform state.
+  - [ ] Versioning on.
+  - [ ] Server-side encryption on.
+  - [ ] All public access blocked.
+  - [ ] Bucket policy denying non-TLS requests.
+  - [ ] Lifecycle rule to expire old noncurrent versions after 90 days.
+- [ ] `github_oidc.tf`: `aws_iam_openid_connect_provider` for `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
+- [ ] `boundary.tf`: permissions boundary policy.
+  - [ ] Allows ECR, ECS, CloudWatch Logs, `secretsmanager:GetSecretValue`, `iam:PassRole` to `ecs-tasks.amazonaws.com`, and the `ssmmessages` actions.
+  - [ ] Denies IAM changes outside the `/pack-draft/` path.
+- [ ] `certificate.tf`: `aws_acm_certificate` for `api_domain_name`, DNS validation. No validation resource, so apply does not hang. Output the validation CNAME name and value.
+- [ ] `terraform_role.tf`: `pack-draft-development-gha-terraform` role.
+  - [ ] Trust: audience `sts.amazonaws.com` and subject `repo:<repo>:environment:development`, both `StringEquals`.
+  - [ ] Permissions policy built with `aws_iam_policy_document`, scoped to the services in the plan.
+  - [ ] IAM actions limited to `role/pack-draft/*` and only with our boundary attached.
+  - [ ] `iam:PassRole` limited to `role/pack-draft/*` with `iam:PassedToService = ecs-tasks.amazonaws.com`.
+  - [ ] Explicit deny on the boundary policy, the OIDC provider, the certificate, and its own role.
+  - [ ] S3 access to state keys under `development/*` only.
+  - [ ] `iam:CreateServiceLinkedRole` for ECS, ELB, RDS and Application Auto Scaling.
+- [ ] `plan_role.tf` (if kept): `pack-draft-development-gha-plan` role.
+  - [ ] Trust: subject `repo:<repo>:pull_request`.
+  - [ ] `ReadOnlyAccess` plus write on the state `.tflock` key.
+- [ ] `budget.tf`: monthly `aws_budgets_budget` with an email alert at 80% and 100%.
+- [ ] Outputs: state bucket name, OIDC provider ARN, boundary ARN, role ARNs, certificate ARN, validation CNAME name and value.
+- [ ] Add `infrastructure/.env.example` note and `README.md` section: how to run bootstrap by hand.
+- [ ] Make sure `.gitignore` covers `*.tfstate`, `.terraform/`, `tfplan`, `tfdestroy`.
+- [ ] Check whether `scripts/*.sh` can target `bootstrap/` (for example `TF_DIR`). If not, add that. Keep it small.
+
+You:
+
+- [ ] Run `pnpm infra:fmt` and `pnpm infra:validate`.
+- [ ] Run `terraform init` in `infrastructure/bootstrap`.
+- [ ] Run `terraform plan`. Read it. Check the role trust policies and the boundary.
+- [ ] Run `terraform apply`.
+- [ ] Add the ACM validation CNAME at your DNS host.
+- [ ] Wait until the certificate status is `ISSUED` (`aws acm describe-certificate`).
+- [ ] Add a `backend "s3"` block pointing at the new bucket (key `bootstrap/terraform.tfstate`, `use_lockfile = true`). Run `terraform init -migrate-state`.
+- [ ] Confirm the budget email subscription.
+- [ ] In GitHub, create the `development` Environment. Add required reviewers only if you chose an approval gate.
+- [ ] In GitHub, add repository variables: `AWS_REGION`, `AWS_ROLE_ARN_TERRAFORM`, `AWS_ROLE_ARN_PLAN`.
+- [ ] Commit and push.
+
+Done when: the certificate is `ISSUED`, bootstrap state is in S3, and the role ARNs are in GitHub.
+
+---
+
+## PR 3: Network and database modules, S3 backend
+
+Branch: `feat/infra-network-database`
+
+Agent: `modules/network`
+
+- [ ] VPC `10.20.0.0/16` with DNS support and hostnames on.
+- [ ] Two AZs from `data "aws_availability_zones"`.
+- [ ] Public, private and isolated subnets, two of each. Separate route tables.
+- [ ] Internet gateway. Public route table with a default route.
+- [ ] `nat_mode` variable: `none`, `single`, `per_az`, with a `validation` block.
+  - [ ] `none`: no NAT, no default route in the private tables.
+  - [ ] `single` and `per_az`: NAT gateways, EIPs, and default routes in the private tables.
+- [ ] S3 gateway endpoint attached to the private route tables.
+- [ ] Interface endpoints in the private subnets: `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager`, `ssmmessages`. Private DNS on.
+- [ ] Endpoint security group: 443 from the VPC CIDR (tightened to the task group in PR 4 if cleaner).
+- [ ] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
+
+Agent: `modules/database`
+
+- [ ] Variables: `protect_resources`, `min_acu`, `max_acu`, `allowed_security_group_ids`.
+- [ ] `aws_rds_cluster`: `aurora-postgresql`, major version 17, `storage_encrypted = true`, `manage_master_user_password = true`, `backup_retention_period = 7`, `deletion_protection = var.protect_resources`, `skip_final_snapshot = !var.protect_resources`.
+- [ ] `serverlessv2_scaling_configuration`: `min_capacity = 0`, `max_capacity = 1`, `seconds_until_auto_pause = 300`.
+- [ ] One `aws_rds_cluster_instance`, class `db.serverless`.
+- [ ] DB subnet group on the isolated subnets.
+- [ ] Database security group: 5432 from the allowed security groups only. The task security group is passed in from PR 4.
+- [ ] Outputs: endpoint, port, database name, master secret ARN, security group ID.
+- [ ] Before writing: confirm Aurora PG 17.x supports scale to zero in `us-west-2`. If not, stop and ask.
+
+Agent: rename the scaffold and update everything that names the environment
+
+- [x] `git mv infrastructure/environments/staging infrastructure/environments/development`.
+- [x] `variables.tf`: `environment` default `development`. The `validation` block allows `development`, `staging` and `production`. Update the error message.
+- [x] `infrastructure/scripts/_lib.sh`: default `TF_ENV` is `development`.
+- [x] `infrastructure/.env.example`: `TF_ENV=development`, `TF_VAR_environment=development`, `AWS_PROFILE=development-pack-draft`, `AWS_REGION=us-west-2`. Update the comment that lists the environment names.
+- [ ] Root `README.md` lines that say "AWS staging scaffold" and "default staging". `infrastructure/README.md` layout block.
+- [ ] `infrastructure/STYLE.md` "State and environments": development, staging and production are separate roots in separate AWS accounts.
+- [x] `.vscode/tasks.json`: check that no task hard-codes `staging`.
+- [x] Your local `infrastructure/.env`: update it the same way (it is gitignored, so you do this).
+
+Agent: `environments/development`
+
+- [ ] `backend.tf`: `backend "s3"` with the state bucket, key `development/terraform.tfstate`, `use_lockfile = true`, `encrypt = true`.
+- [ ] `variables.tf`: change `aws_region` default to `us-west-2` (done). Add `vpc_cidr`, `nat_mode`, `protect_resources` (default `false`), `db_min_acu`, `db_max_acu`.
+- [ ] `network.tf` and `database.tf` call the modules.
+- [x] Update `infrastructure/.env.example` region to `us-west-2`.
+- [ ] Add outputs for the new IDs.
+- [ ] Task security group is still missing, so the database SG rule is wired in PR 4.
+
+You:
+
+- [ ] `pnpm infra:validate`, then `pnpm infra:plan`. Read the plan.
+- [ ] Do not apply yet if you prefer to wait for PR 4. Applying now is fine and costs the endpoints (about $73 a month).
+
+Done when: `pnpm infra:plan` reads and writes state in the S3 bucket and shows only network and database resources.
+
+---
+
+## PR 4: App module and alarms
+
+Branch: `feat/infra-app`
+
+Agent: `modules/app`
+
+- [ ] ECR repository: immutable tags, scan on push, lifecycle policy keeping the last 10 images, `force_delete = !var.protect_resources`.
+- [ ] CloudWatch log group, 7-day retention.
+- [ ] ECS cluster with Container Insights on, and `aws_ecs_cluster_capacity_providers` for `FARGATE`.
+- [ ] Security groups:
+  - [ ] ALB: 443 and 80 from the internet.
+  - [ ] Task: 3000 from the ALB group only. Outbound 443 to the endpoint group and the S3 prefix list, and 5432 to the database group.
+- [ ] S3 bucket for ALB access logs: encryption, public access blocked, bucket policy for the regional ELB log delivery account, 30-day expiry, `force_destroy = !var.protect_resources`.
+- [ ] ALB in the public subnets: `enable_deletion_protection = var.protect_resources`, `drop_invalid_header_fields = true`, access logs on.
+- [ ] Target group: type `ip`, port 3000, protocol HTTP, health check `/health`, short deregistration delay.
+- [ ] HTTPS listener (443) with the bootstrap certificate (looked up with `data "aws_acm_certificate"`, `statuses = ["ISSUED"]`) and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
+- [ ] HTTP listener (80) redirecting to 443.
+- [ ] IAM roles, all with path `/pack-draft/` and the boundary attached:
+  - [ ] Task execution role: `AmazonECSTaskExecutionRolePolicy` plus `GetSecretValue` on the database secret. Trust with `aws:SourceAccount` and a cluster-scoped `aws:SourceArn`.
+  - [ ] Task role: `ssmmessages` actions for ECS Exec only.
+  - [ ] App deploy role for GitHub: trust subject `repo:<repo>:environment:development`. ECR push, `ecs:RegisterTaskDefinition` and `DescribeTaskDefinition`, `UpdateService` and `DescribeServices` on this service, `RunTask` and `DescribeTasks` on this cluster, `iam:PassRole` on the execution and task roles.
+- [ ] Task definition: `awsvpc`, Fargate, ARM64 on Linux, 0.5 vCPU, 1 GB. Container `api`, port 3000, `awslogs` driver, `NODE_ENV=production`. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` as env vars. `DB_PASSWORD` from `<secret-arn>:password::`. Initial image is `<ecr-url>:bootstrap` (never pulled while desired count is 0).
+- [ ] ECS service: `desired_count = var.api_desired_count`, private subnets, no public IP, ECS Exec on, circuit breaker with rollback, health-check grace period, 100% minimum healthy, 200% maximum, `lifecycle { ignore_changes = [task_definition] }`.
+- [ ] Application Auto Scaling: min 2, max 4, target 60% CPU. Respect `api_desired_count = 0` on first apply.
+- [ ] Variables: `api_desired_count` (default `0`), `api_domain_name`, `github_repository`, `protect_resources`, `alarm_email`.
+- [ ] Outputs: ALB DNS name, ECR URL, cluster name, service name, task family, security group IDs, deploy role ARN.
+
+Agent: alarms (in `modules/app` and `modules/database`)
+
+- [ ] SNS topic with an email subscription.
+- [ ] Alarms: ALB 5xx rate, unhealthy targets, ECS running tasks below desired, ECS CPU high, ECS memory high, Aurora CPU high, Aurora max ACU reached.
+
+Agent: `environments/development`
+
+- [ ] `app.tf` calls the module. Pass the task security group into `modules/database`.
+- [ ] Output the ALB DNS name with a note that you must point the CNAME at it.
+
+You:
+
+- [ ] `pnpm infra:validate`, `pnpm infra:plan`, read the plan.
+- [ ] Confirm the SNS email subscription after the first apply.
+
+Done when: the plan applies cleanly with `api_desired_count = 0` and the ALB answers on 443 with a certificate error only if the CNAME is missing.
+
+---
+
+## PR 5: Teardown
+
+Branch: `feat/infra-teardown`
+
+Agent:
+
+- [ ] Confirm `protect_resources` drives every protection: ALB deletion protection, Aurora deletion protection and final snapshot, ECR force delete, access log bucket force destroy.
+- [ ] `infrastructure/scripts/pre-destroy.sh`:
+  - [ ] Stop running one-off tasks in the cluster.
+  - [ ] Deregister and delete every task definition revision in the API family.
+- [ ] `infrastructure/scripts/destroy.sh`:
+  - [ ] Load `.env`.
+  - [ ] Refuse `TF_ENV=production` unless an explicit override variable is set.
+  - [ ] Require typing the environment name.
+  - [ ] Run `pre-destroy.sh`.
+  - [ ] `terraform plan -destroy -out=tfdestroy`, show it, ask again, apply that file.
+  - [ ] Print a reminder to delete the ALB CNAME.
+  - [ ] Run `verify-teardown.sh`.
+- [ ] `infrastructure/scripts/verify-teardown.sh`: list resources still tagged `Project=pack-draft` and `Environment=<env>` using `aws resourcegroupstaggingapi get-resources`. Read-only. Exit non-zero if any are found.
+- [ ] `infrastructure/scripts/destroy-bootstrap.sh`:
+  - [ ] Refuse if the development state still lists resources.
+  - [ ] Pull bootstrap state to a local file and switch to a local backend.
+  - [ ] Empty all versions of the state bucket.
+  - [ ] Destroy bootstrap.
+  - [ ] Print what remains: the validation CNAME and the GitHub settings.
+- [ ] Add `infra:destroy`, `infra:destroy:bootstrap`, and `infra:verify-teardown` to the root `package.json`.
+- [ ] Add a "Teardown" section to `infrastructure/README.md`: what it removes, what it cannot, the order.
+
+You:
+
+- [ ] Dry run: `pnpm infra:plan` then read the `-destroy` plan from `destroy.sh` and answer no at the confirm.
+- [ ] Do a real destroy and rebuild of development once, early, to prove it works. Update the ALB CNAME after the rebuild.
+
+Done when: a full destroy of development finishes with `verify-teardown.sh` reporting nothing, and a rebuild works.
+
+---
+
+## PR 6: API container and app changes
+
+Branch: `feat/api-container`
+
+Agent:
+
+- [ ] `apps/api/Dockerfile`: `linux/arm64`, pinned Node LTS (match `.nvmrc`), multi-stage pnpm build, non-root user, copies `dist/` and `drizzle/` migrations.
+- [ ] `apps/api/.dockerignore`.
+- [ ] `apps/api/src/db/index.ts` pool settings:
+  - [ ] `connectionTimeoutMillis` about 30 seconds, to ride out the Aurora resume.
+  - [ ] Small `max` (about 5).
+  - [ ] `idleTimeoutMillis` so idle connections close and Aurora can pause.
+  - [ ] TLS for non-local hosts.
+- [ ] `apps/api/src/env.ts`: build `DATABASE_URL` from `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` when `DATABASE_URL` is not set. URL-encode the password. Update `env` tests.
+- [ ] `apps/api/src/migrate.ts`: Drizzle migrator, runs from the image without `drizzle-kit`. Add a `db:migrate:prod` script.
+- [ ] Confirm `/health` returns 200 without needing the database to be awake (or decide what it should check, so a paused database does not fail the ALB check).
+- [ ] Check graceful shutdown still closes the pool on `SIGTERM`.
+- [ ] Update `apps/api/README.md` with the container and env variables.
+
+You:
+
+- [ ] `pnpm check`.
+- [ ] Optional: build the image locally with Docker and run it against `docker compose` Postgres.
+
+Done when: the image builds for arm64 and the migrate script runs against a local database.
+
+---
+
+## PR 7: GitHub Actions workflows
+
+Branch: `feat/github-workflows`
+
+Agent: create `.github/workflows/`. All workflows set `permissions: id-token: write, contents: read`, pin third-party actions by commit SHA, and read role ARNs from repository variables.
+
+- [ ] `ci.yml`: on pull request. Node and pnpm from `.nvmrc` and `package.json`, Postgres service container, `pnpm check`.
+- [ ] `infra-plan.yml`: on pull request touching `infrastructure/**`. Assume the plan role. `terraform fmt -check`, `validate`, `plan`. Write the plan to the job summary.
+- [ ] `infra-apply.yml`: on push to `main` for `infrastructure/**`, and manual dispatch. `development` Environment. Assume the Terraform role. Plan, then apply the saved plan (it waits for approval only if the Environment has required reviewers).
+- [ ] `infra-destroy.yml` (if kept): manual dispatch only, a typed confirmation input, the `development` Environment, the Terraform role. Runs the same steps as `destroy.sh`. Never touches bootstrap.
+- [ ] `deploy-api.yml`: on push to `main` for `apps/api/**`. `development` Environment. Assume the app deploy role.
+  - [ ] Build and push the arm64 image tagged with the git SHA.
+  - [ ] Render a new task definition from the family's latest revision with the new image.
+  - [ ] Run the migration as a one-off task with the command `node dist/migrate.js`. Fail on a non-zero exit code.
+  - [ ] Update the service and wait for it to be stable.
+  - [ ] `concurrency` group per environment, no cancel in progress.
+- [ ] Add a `.github/PULL_REQUEST_TEMPLATE.md` only if you want one. The git workflow rule mentions it.
+- [ ] Add a short "CI/CD" section to the root `README.md`.
+
+You:
+
+- [ ] Add repository variable `AWS_ROLE_ARN_DEPLOY` from the PR 4 output (the other variables were added in PR 2).
+- [ ] Open a test PR touching `infrastructure/` and check `infra-plan` runs and assumes the plan role.
+
+Done when: all five workflows run, and `infra-plan` succeeds on a PR.
+
+---
+
+## Phase 8: First deploy (you, with the agent on call)
+
+- [ ] Merge PRs 1 to 7 in order.
+- [ ] Confirm `infra-apply` created everything with `api_desired_count = 0`.
+- [ ] Merge any API change under `apps/api/` (or run `deploy-api` by hand) so the first image is built, pushed and migrated.
+- [ ] Confirm the first task definition revision exists and the migration task exited 0.
+- [ ] Set `api_desired_count = 2` in the development variables, merge, and let `infra-apply` run.
+- [ ] Wait for the service to be stable (2 running tasks, 2 healthy targets).
+- [ ] Add the ALB CNAME at your DNS host: `<api_domain_name>` to the ALB DNS name.
+- [ ] `curl https://<api_domain_name>/health` returns 200.
+- [ ] Confirm the first request after a database pause works (about 15 seconds, within the pool timeout).
+- [ ] Check logs in CloudWatch, the Container Insights view, and that alarms exist and are in `OK`.
+- [ ] Test ECS Exec once: `aws ecs execute-command` into a task.
+- [ ] Test a bad deploy on purpose (an image that fails the health check) and confirm the circuit breaker rolls back.
+- [ ] Run the teardown and rebuild once (see PR 5).
+
+---
+
+## Later (not in this list)
+
+- [ ] Set `nat_mode` before Auth0, RevenueCat, Expo push, or the sports data provider is called from the API.
+- [ ] Worker service and the sports-data poller.
+- [ ] Cloudflare in front of the ALB, WAF, and restricting the ALB to Cloudflare IP ranges (ADR-014).
+- [ ] Automate DNS with Route 53 or the Cloudflare provider.
+- [ ] Staging environment: its own AWS account, its own bootstrap root, GitHub Environment `staging`, reviewers on applies.
+- [ ] Production environment: separate AWS account, `protect_resources = true`, its own bootstrap root and roles.
+- [ ] Pager integration for the SNS alarms (ADR-015).
+- [ ] ElastiCache and SQS.
+- [ ] Auth0 and RevenueCat secrets.
+
+## Risks to watch
+
+- A new-account guardrail (SCP) blocks an OIDC provider or role creation. Checked in Phase 0.
+- Aurora PG 17.x does not scale to zero in `us-west-2`. Checked before PR 3.
+- The Terraform role policy is too tight or too loose. Tune it from the first plan and apply. Treat it as the most powerful identity in the account.
+- Task definition changes in Terraform (env vars, CPU) do not roll out on their own because of `ignore_changes`. The next `deploy-api` run picks them up.
+- Tasks have no outbound internet until `nat_mode` is set.
+- Pooled connections keep Aurora awake and raise cost. Keep the pool small with an idle timeout.
+- Cost: about $135 to $140 a month, from our own list-price arithmetic. Not verified.

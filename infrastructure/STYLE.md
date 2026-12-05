@@ -72,9 +72,9 @@ resource "aws_security_group" "api" {
 
 ## State and environments
 
-- Staging and production are separate roots under `environments/`, in separate AWS accounts (ADR-002).
+- Development, staging, and production are separate roots under `environments/`, each in its own AWS account (ADR-002). The first environment is `development`.
 - Never share a state file across environments.
-- Remote state uses S3 with encryption and DynamoDB locking once the bootstrap exists.
+- Remote state uses S3 with encryption and `use_lockfile = true` once the bootstrap exists. Do not create a DynamoDB lock table.
 - Plan before apply. Prefer `pnpm infra:plan` then `pnpm infra:apply` with the saved `tfplan`.
 
 ## What not to do
