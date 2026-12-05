@@ -1,2 +1,9 @@
-# Local state until bootstrap S3 backend is wired for this root.
-# key = development/terraform.tfstate
+terraform {
+  backend "s3" {
+    bucket       = "pack-draft-development-terraform-state-105558605817"
+    key          = "development/terraform.tfstate"
+    region       = "us-west-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

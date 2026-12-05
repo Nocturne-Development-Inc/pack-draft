@@ -6,7 +6,7 @@ pnpm monorepo.
 apps/
   api/      Fastify + Zod API (TypeScript, ESM)
   mobile/   Expo / React Native app (iOS + Android)
-infrastructure/  Terraform (AWS staging scaffold)
+infrastructure/  Terraform (AWS scaffold)
 packages/   Shared packages (empty for now)
 docs/       Architecture decision records
 scope/      Project scope and tracking
@@ -14,12 +14,12 @@ scope/      Project scope and tracking
 
 ## Requirements
 
-| Tool | Notes |
-| --- | --- |
-| Node 22+ | `.nvmrc` pins 24 |
-| pnpm 10 | `corepack enable` picks the version from `package.json` |
-| Docker | Local Postgres for the API |
-| Aikido Safe Chain | Required for `pnpm` / `npm` installs (see below) |
+| Tool              | Notes                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| Node 22+          | `.nvmrc` pins 24                                                                    |
+| pnpm 10           | `corepack enable` picks the version from `package.json`                             |
+| Docker            | Local Postgres for the API                                                          |
+| Aikido Safe Chain | Required for `pnpm` / `npm` installs (see below)                                    |
 | Terraform 1.17.2+ | Only for infrastructure work — [infrastructure/README.md](infrastructure/README.md) |
 
 ### macOS
@@ -116,38 +116,38 @@ pnpm db:up
 pnpm db:migrate
 ```
 
-| App | Quick start | Details |
-| --- | --- | --- |
-| API | `pnpm dev:api` | [apps/api/README.md](apps/api/README.md) |
-| Mobile | `pnpm dev:mobile` | [apps/mobile/README.md](apps/mobile/README.md) |
-| Infra | `pnpm infra:bootstrap:plan` (once) / `pnpm infra:plan` | [infrastructure/README.md](infrastructure/README.md) |
+| App    | Quick start                                            | Details                                              |
+| ------ | ------------------------------------------------------ | ---------------------------------------------------- |
+| API    | `pnpm dev:api`                                         | [apps/api/README.md](apps/api/README.md)             |
+| Mobile | `pnpm dev:mobile`                                      | [apps/mobile/README.md](apps/mobile/README.md)       |
+| Infra  | `pnpm infra:bootstrap:plan` (once) / `pnpm infra:plan` | [infrastructure/README.md](infrastructure/README.md) |
 
 Local Postgres defaults: `postgresql://pack:pack@localhost:5432/pack_draft` (see `docker-compose.yml`).
 
 ## Scripts (run from the repo root)
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev:api` | API with file watching (`tsx watch`) |
-| `pnpm dev:mobile` | Expo dev server |
-| `pnpm db:up` | Start local Postgres (Docker Compose) |
-| `pnpm db:down` | Stop local Postgres |
-| `pnpm db:generate -- --name=<slug>` | Generate a named Drizzle SQL migration from the API schema |
-| `pnpm db:migrate` | Apply pending Drizzle migrations |
-| `pnpm build` | Build every package that has a `build` script |
-| `pnpm typecheck` | `tsc --noEmit` in every package |
-| `pnpm lint` | ESLint in every package that defines it |
-| `pnpm format` | Prettier write in every package that defines it |
-| `pnpm test` | Run tests in every package (Vitest API, Jest mobile) |
-| `pnpm check` | lint + typecheck + test + build (CI-ready) |
-| `pnpm infra:fmt` | Format Terraform under `infrastructure/` |
-| `pnpm infra:lint` | Terraform fmt check + tflint |
-| `pnpm infra:validate` | Validate `environments/$TF_ENV` |
-| `pnpm infra:plan` | Plan `environments/$TF_ENV` |
-| `pnpm infra:apply` | Apply `environments/$TF_ENV` |
-| `pnpm infra:check` | infra lint + validate |
-| `pnpm infra:bootstrap:validate` / `:plan` / `:apply` | Local-only bootstrap (state bucket) |
-| `pnpm infra:deployer:validate` / `:plan` / `:apply` | Local-only deployer (OIDC, GHA roles) |
+| Command                                              | What it does                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------- |
+| `pnpm dev:api`                                       | API with file watching (`tsx watch`)                       |
+| `pnpm dev:mobile`                                    | Expo dev server                                            |
+| `pnpm db:up`                                         | Start local Postgres (Docker Compose)                      |
+| `pnpm db:down`                                       | Stop local Postgres                                        |
+| `pnpm db:generate -- --name=<slug>`                  | Generate a named Drizzle SQL migration from the API schema |
+| `pnpm db:migrate`                                    | Apply pending Drizzle migrations                           |
+| `pnpm build`                                         | Build every package that has a `build` script              |
+| `pnpm typecheck`                                     | `tsc --noEmit` in every package                            |
+| `pnpm lint`                                          | ESLint in every package that defines it                    |
+| `pnpm format`                                        | Prettier write in every package that defines it            |
+| `pnpm test`                                          | Run tests in every package (Vitest API, Jest mobile)       |
+| `pnpm check`                                         | lint + typecheck + test + build (CI-ready)                 |
+| `pnpm infra:fmt`                                     | Format Terraform under `infrastructure/`                   |
+| `pnpm infra:lint`                                    | Terraform fmt check + tflint                               |
+| `pnpm infra:validate`                                | Validate `environments/$TF_ENV`                            |
+| `pnpm infra:plan`                                    | Plan `environments/$TF_ENV`                                |
+| `pnpm infra:apply`                                   | Apply `environments/$TF_ENV`                               |
+| `pnpm infra:check`                                   | infra lint + validate                                      |
+| `pnpm infra:bootstrap:validate` / `:plan` / `:apply` | Local-only bootstrap (state bucket)                        |
+| `pnpm infra:deployer:validate` / `:plan` / `:apply`  | Local-only deployer (OIDC, GHA roles)                      |
 
 Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
@@ -161,13 +161,13 @@ Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
 Open the repo folder and install the workspace recommendations when prompted, or open **Extensions: Show Recommended Extensions**. The list lives in [`.vscode/extensions.json`](.vscode/extensions.json).
 
-| Extension | Why |
-| --- | --- |
+| Extension                                                                                      | Why                                                          |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | [HashiCorp Terraform](https://marketplace.visualstudio.com/items?itemName=HashiCorp.terraform) | HCL highlighting, validate, and format for `infrastructure/` |
-| [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) | Inline lint for the API and mobile apps |
-| [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) | Format on save for TypeScript / JS |
-| [Expo Tools](https://marketplace.visualstudio.com/items?itemName=expo.vscode-expo-tools) | Expo / React Native debugging helpers |
-| [Docker](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker) | Local Postgres via `docker-compose.yml` |
+| [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint)           | Inline lint for the API and mobile apps                      |
+| [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)         | Format on save for TypeScript / JS                           |
+| [Expo Tools](https://marketplace.visualstudio.com/items?itemName=expo.vscode-expo-tools)       | Expo / React Native debugging helpers                        |
+| [Docker](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker)      | Local Postgres via `docker-compose.yml`                      |
 
 MDX extensions are listed as unwanted here so they do not treat `.tf` files as MDX (curly braces in Terraform look like JSX expressions to that parser).
 
@@ -202,13 +202,13 @@ Persist the default (optional; `full` is already the built-in default):
 
 Or send `/ponytail default full` in a chat once hooks are working.
 
-| Message | Effect |
-| --- | --- |
-| `/ponytail` | Show the current level |
-| `/ponytail lite` | Light touch |
-| `/ponytail full` | Default intensity |
-| `/ponytail ultra` | Max minimalism |
-| `/ponytail off` | Turn off for this chat |
+| Message                  | Effect                  |
+| ------------------------ | ----------------------- |
+| `/ponytail`              | Show the current level  |
+| `/ponytail lite`         | Light touch             |
+| `/ponytail full`         | Default intensity       |
+| `/ponytail ultra`        | Max minimalism          |
+| `/ponytail off`          | Turn off for this chat  |
 | `/ponytail default full` | New chats start at full |
 
 Uninstall: `node ponytail/scripts/cursor-hooks.js uninstall`. Full agent list and options: [INSTALL.md](https://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md).

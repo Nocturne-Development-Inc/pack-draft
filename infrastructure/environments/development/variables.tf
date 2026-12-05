@@ -37,3 +37,44 @@ variable "budget_email" {
   type        = string
 }
 
+variable "vpc_cidr" {
+  description = "IPv4 CIDR for the VPC."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "endpoint_az_count" {
+  description = "Number of Availability Zones that get interface VPC endpoints (1 or 2). Development uses 1 to halve the endpoint cost."
+  type        = number
+  default     = 1
+}
+
+variable "nat_mode" {
+  description = "NAT gateway layout: none (no egress), single (one NAT), or per_az (NAT in each AZ)."
+  type        = string
+  default     = "none"
+
+  validation {
+    condition     = contains(["none", "single", "per_az"], var.nat_mode)
+    error_message = "nat_mode must be none, single, or per_az."
+  }
+}
+
+variable "protect_resources" {
+  description = "When true, enable deletion protection and require a final snapshot on destroy."
+  type        = bool
+  default     = false
+}
+
+variable "db_min_acu" {
+  description = "Minimum Aurora Serverless v2 capacity in ACUs. 0 enables auto-pause."
+  type        = number
+  default     = 0
+}
+
+variable "db_max_acu" {
+  description = "Maximum Aurora Serverless v2 capacity in ACUs."
+  type        = number
+  default     = 1
+}
+

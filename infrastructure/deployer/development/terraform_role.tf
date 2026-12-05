@@ -59,6 +59,16 @@ data "aws_iam_policy_document" "terraform_permissions" {
   }
 
   statement {
+    sid    = "VpcFlowLogs"
+    effect = "Allow"
+    actions = [
+      "ec2:CreateFlowLogs",
+      "ec2:DeleteFlowLogs",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
     sid       = "LoadBalancing"
     effect    = "Allow"
     actions   = ["elasticloadbalancing:*"]
@@ -321,7 +331,7 @@ data "aws_iam_policy_document" "terraform_permissions" {
   }
 
   statement {
-    sid     = "PassRoleToEcsTasks"
+    sid     = "PassRoleToEcsTasksAndFlowLogs"
     effect  = "Allow"
     actions = ["iam:PassRole"]
     resources = [
@@ -331,7 +341,10 @@ data "aws_iam_policy_document" "terraform_permissions" {
     condition {
       test     = "StringEquals"
       variable = "iam:PassedToService"
-      values   = ["ecs-tasks.amazonaws.com"]
+      values = [
+        "ecs-tasks.amazonaws.com",
+        "vpc-flow-logs.amazonaws.com",
+      ]
     }
   }
 

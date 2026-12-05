@@ -166,28 +166,33 @@ Branch: `feat/infra-network-database`
 
 Agent: `modules/network`
 
-- [ ] VPC `10.20.0.0/16` with DNS support and hostnames on.
-- [ ] Two AZs from `data "aws_availability_zones"`.
-- [ ] Public, private and isolated subnets, two of each. Separate route tables.
-- [ ] Internet gateway. Public route table with a default route.
-- [ ] `nat_mode` variable: `none`, `single`, `per_az`, with a `validation` block.
-  - [ ] `none`: no NAT, no default route in the private tables.
-  - [ ] `single` and `per_az`: NAT gateways, EIPs, and default routes in the private tables.
-- [ ] S3 gateway endpoint attached to the private route tables.
-- [ ] Interface endpoints in the private subnets: `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager`, `ssmmessages`. Private DNS on.
-- [ ] Endpoint security group: 443 from the VPC CIDR (tightened to the task group in PR 4 if cleaner).
-- [ ] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
+- [x] VPC `10.20.0.0/16` with DNS support and hostnames on.
+- [x] Two AZs from `data "aws_availability_zones"`.
+- [x] Public, private and isolated subnets, two of each. Separate route tables.
+- [x] Internet gateway. Public route table with a default route.
+- [x] `nat_mode` variable: `none`, `single`, `per_az`, with a `validation` block.
+  - [x] `none`: no NAT, no default route in the private tables.
+  - [x] `single` and `per_az`: NAT gateways, EIPs, and default routes in the private tables.
+- [x] S3 gateway endpoint attached to the private route tables.
+- [x] Interface endpoints in the private subnets: `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager`, `ssmmessages`. Private DNS on.
+- [x] Endpoint security group: 443 from the private subnet CIDRs. In PR 4, add one ingress rule per task security group in `environments/development/` and remove the CIDR rules from the module.
+- [x] `endpoint_az_count` variable (1 or 2). Development sets 1, so each interface endpoint has one network interface.
+- [x] Endpoint policies: S3 gateway allows own-account buckets and the ECR layer bucket. Interface endpoints allow only principals from this account. Check image pulls, logs, secrets and ECS Exec in PR 4.
+- [x] VPC flow logs (all traffic) to CloudWatch Logs, 30-day retention, delivery role under `/pack-draft/` with the boundary.
+- [x] Default security group has no rules. Public subnets do not auto-assign public IPs.
+- [x] `deployer/development` change first: the Terraform role needs `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, and `iam:PassRole` to `vpc-flow-logs.amazonaws.com`. Run `pnpm infra:deployer:apply` locally before CI applies the environment.
+- [x] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
 
 Agent: `modules/database`
 
-- [ ] Variables: `protect_resources`, `min_acu`, `max_acu`, `allowed_security_group_ids`.
-- [ ] `aws_rds_cluster`: `aurora-postgresql`, major version 17, `storage_encrypted = true`, `manage_master_user_password = true`, `backup_retention_period = 7`, `deletion_protection = var.protect_resources`, `skip_final_snapshot = !var.protect_resources`.
-- [ ] `serverlessv2_scaling_configuration`: `min_capacity = 0`, `max_capacity = 1`, `seconds_until_auto_pause = 300`.
-- [ ] One `aws_rds_cluster_instance`, class `db.serverless`.
-- [ ] DB subnet group on the isolated subnets.
-- [ ] Database security group: 5432 from the allowed security groups only. The task security group is passed in from PR 4.
-- [ ] Outputs: endpoint, port, database name, master secret ARN, security group ID.
-- [ ] Before writing: confirm Aurora PG 17.x supports scale to zero in `us-west-2`. If not, stop and ask.
+- [x] Variables: `protect_resources`, `min_acu`, `max_acu`, `allowed_security_groups` (map of fixed name to security group ID).
+- [x] `aws_rds_cluster`: `aurora-postgresql`, major version 17, `storage_encrypted = true`, `manage_master_user_password = true`, `backup_retention_period = 7`, `deletion_protection = var.protect_resources`, `skip_final_snapshot = !var.protect_resources`.
+- [x] `serverlessv2_scaling_configuration`: `min_capacity = 0`, `max_capacity = 1`, `seconds_until_auto_pause = 300`.
+- [x] One `aws_rds_cluster_instance`, class `db.serverless`.
+- [x] DB subnet group on the isolated subnets.
+- [x] Database security group: 5432 from the allowed security groups only. The task security group is passed in from PR 4.
+- [x] Outputs: endpoint, port, database name, master secret ARN, security group ID.
+- [x] Before writing: confirm Aurora PG 17.x supports scale to zero in `us-west-2`. If not, stop and ask.
 
 Agent: rename the scaffold and update everything that names the environment
 
@@ -195,24 +200,24 @@ Agent: rename the scaffold and update everything that names the environment
 - [x] `variables.tf`: `environment` default `development`, locked to `development` (same pattern as bootstrap/deployer). `api_domain_name` required for the ACM cert.
 - [x] `infrastructure/scripts/_lib.sh`: default `TF_ENV` is `development`.
 - [x] `infrastructure/.env.example`: `TF_ENV=development`, `TF_VAR_environment=development`, `AWS_PROFILE=development-pack-draft`, `AWS_REGION=us-west-2`. Update the comment that lists the environment names.
-- [ ] Root `README.md` lines that say "AWS staging scaffold" and "default staging". `infrastructure/README.md` layout block.
-- [ ] `infrastructure/STYLE.md` "State and environments": development, staging and production are separate roots in separate AWS accounts.
+- [x] Root `README.md` lines that say "AWS staging scaffold" and "default staging". `infrastructure/README.md` layout block.
+- [x] `infrastructure/STYLE.md` "State and environments": development, staging and production are separate roots in separate AWS accounts.
 - [x] `.vscode/tasks.json`: check that no task hard-codes `staging`.
 - [x] Your local `infrastructure/.env`: update it the same way (it is gitignored, so you do this).
 
 Agent: `environments/development`
 
-- [ ] `backend.tf`: `backend "s3"` with the state bucket, key `development/terraform.tfstate`, `use_lockfile = true`, `encrypt = true`.
-- [ ] `variables.tf`: change `aws_region` default to `us-west-2` (done). Add `vpc_cidr`, `nat_mode`, `protect_resources` (default `false`), `db_min_acu`, `db_max_acu`.
-- [ ] `network.tf` and `database.tf` call the modules.
+- [x] `backend.tf`: `backend "s3"` with the state bucket, key `development/terraform.tfstate`, `use_lockfile = true`, `encrypt = true`.
+- [x] `variables.tf`: change `aws_region` default to `us-west-2` (done). Add `vpc_cidr`, `nat_mode`, `protect_resources` (default `false`), `db_min_acu`, `db_max_acu`.
+- [x] `network.tf` and `database.tf` call the modules.
 - [x] Update `infrastructure/.env.example` region to `us-west-2`.
-- [ ] Add outputs for the new IDs.
+- [x] Add outputs for the new IDs.
 - [ ] Task security group is still missing, so the database SG rule is wired in PR 4.
 
 You:
 
-- [ ] `pnpm infra:validate`, then `pnpm infra:plan`. Read the plan.
-- [ ] Do not apply yet if you prefer to wait for PR 4. Applying now is fine and costs the endpoints (about $73 a month).
+- [x] `pnpm infra:validate`, then `pnpm infra:plan`. Read the plan.
+- [x] Do not apply yet if you prefer to wait for PR 4. Applying now is fine and costs the endpoints (about $36 a month with `endpoint_az_count = 1`, about $73 with 2) plus flow log ingestion.
 
 Done when: `pnpm infra:plan` reads and writes state in the S3 bucket and shows only network and database resources.
 
