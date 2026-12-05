@@ -1,6 +1,6 @@
 # Terraform modules
 
-Shared modules for staging and production. ADR-002 starts with three:
+Shared modules for development, staging, and production. ADR-002 starts with three:
 
 | Module | Owns |
 | --- | --- |

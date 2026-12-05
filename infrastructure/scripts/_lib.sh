@@ -39,7 +39,7 @@ require_terraform() {
 }
 
 env_dir() {
-  local name="${TF_ENV:-staging}"
+  local name="${TF_ENV:-development}"
   local dir="${INFRA_ROOT}/environments/${name}"
   if [[ ! -d "${dir}" ]]; then
     echo "Unknown TF_ENV=${name}. Expected a folder under infrastructure/environments/." >&2
@@ -48,6 +48,30 @@ env_dir() {
   printf '%s' "${dir}"
 }
 
+# Local-only roots (bootstrap, deployer), one folder per TF_ENV / AWS project.
+# Never used by CI env scripts.
+local_root_dir() {
+  local name="$1"
+  local env="${TF_ENV:-development}"
+  local dir="${INFRA_ROOT}/${name}/${env}"
+  if [[ ! -d "${dir}" ]]; then
+    echo "Missing ${dir}. Expected ${name}/<env> for TF_ENV=${env}." >&2
+    exit 1
+  fi
+  printf '%s' "${dir}"
+}
+
 cd_env() {
   cd "$(env_dir)"
+}
+
+cd_local_root() {
+  cd "$(local_root_dir "$1")"
+}
+
+require_tfvars() {
+  if [[ ! -f terraform.tfvars ]]; then
+    echo "Missing $(pwd)/terraform.tfvars." >&2
+    exit 1
+  fi
 }

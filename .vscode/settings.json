@@ -15,9 +15,15 @@
   "editor.detectIndentation": true,
   "files.associations": {
     "*.tf": "terraform",
-    "*.tfvars": "terraform",
+    "*.tfvars": "terraform-vars",
     "*.hcl": "terraform"
   },
+  "terraform.languageServer.rootModules": [
+    "infrastructure/bootstrap/development",
+    "infrastructure/deployer/development",
+    "infrastructure/environments/development"
+  ],
+
   "workbench.colorCustomizations": {
     "editorError.foreground": "#ff0f0f",
     "editorWarning.foreground": "#fff837",

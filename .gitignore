@@ -16,6 +16,7 @@ ponytail/
 *.tfstate.*
 *.tfplan
 tfplan
+tfdestroy
 crash.log
 crash.*.log
 override.tf
