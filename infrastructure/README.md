@@ -4,12 +4,23 @@ AWS infrastructure for Pack Draft, defined in Terraform ([ADR-002](../docs/decis
 
 ```
 infrastructure/
-  environments/development/   Root module (scaffold)
-  modules/                Shared modules (network, database, app — next)
-  scripts/                fmt, lint, validate, plan, apply
-  STYLE.md                Terraform style guide
-  .env.example            Copy to .env for local plan/apply
+  bootstrap/                  Local-only: state bucket, ACM cert, budget
+  deployer/                   Local-only: OIDC, permissions boundary, GHA roles
+  environments/development/   Root module (scaffold; CI applies this later)
+  modules/                    Shared modules (network, database, app — next)
+  scripts/                    fmt, lint, validate, plan, apply
+  STYLE.md                    Terraform style guide
+  .env.example                AWS profile / region (not Terraform variables)
 ```
+
+Apply `bootstrap/` and `deployer/` **only with your local AWS profile**. Never from GitHub Actions. CI later applies `environments/<name>/` only.
+
+| Root | Owns |
+| --- | --- |
+| `bootstrap/` | State bucket, ACM certificate, monthly budget |
+| `deployer/` | GitHub OIDC provider, permissions boundary, `*-gha-terraform`, `*-gha-plan` |
+
+The GHA terraform role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state, and denied mutating deployer IAM anchors and the bootstrap certificate.
 
 ## Prerequisites
 
@@ -62,44 +73,189 @@ Configure the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting
 
 ## Configure
 
-**macOS / Linux**
+`.env` is AWS auth and `TF_ENV` only. Terraform inputs live in each root’s `terraform.tfvars`.
 
 ```sh
 cp infrastructure/.env.example infrastructure/.env
-# Edit AWS_PROFILE, AWS_REGION, TF_ENV
 ```
 
-**Windows (PowerShell)**
+Edit `infrastructure/.env`:
 
-```powershell
-Copy-Item infrastructure\.env.example infrastructure\.env
-# Edit AWS_PROFILE, AWS_REGION, TF_ENV in your editor
+```sh
+TF_ENV=development
+AWS_REGION=us-west-2
+AWS_PROFILE=development-pack-draft
 ```
 
-Scripts load `infrastructure/.env` before plan and apply. `.env` is gitignored.
+Fill in `infrastructure/bootstrap/terraform.tfvars` (`aws_account_id`, `api_domain_name`, `budget_email`).
 
-## Commands
+```sh
+aws sts get-caller-identity --profile development-pack-draft
+```
 
-From the **repo root** (bash or PowerShell — same `pnpm` commands):
+## Everyday commands
 
-| Command               | What it does                                 |
-| --------------------- | -------------------------------------------- |
-| `pnpm infra:fmt`      | `terraform fmt -recursive`                   |
-| `pnpm infra:lint`     | fmt check + tflint                           |
-| `pnpm infra:validate` | `terraform init -backend=false` + `validate` |
-| `pnpm infra:plan`     | init + plan → `tfplan` (the “build”)         |
-| `pnpm infra:apply`    | apply saved `tfplan`, or interactive apply   |
-| `pnpm infra:check`    | lint + validate                              |
+From the **repo root**:
 
-Or call the scripts directly:
+```sh
+pnpm infra:fmt
+pnpm infra:lint
+pnpm infra:validate          # environments/$TF_ENV
+pnpm infra:plan              # environments/$TF_ENV
+pnpm infra:apply             # environments/$TF_ENV
+pnpm infra:check             # lint + validate
 
-**macOS / Linux:** `./infrastructure/scripts/plan.sh`  
-**Windows (Git Bash or WSL):** same paths. From PowerShell without bash, run Terraform yourself from `infrastructure\environments\<TF_ENV>` after loading `.env` values into the session.
+pnpm infra:bootstrap:validate
+pnpm infra:bootstrap:plan
+pnpm infra:bootstrap:apply
 
-`TF_ENV` selects `environments/<name>/`. The first environment is `development` (see [development API infrastructure](../docs/development_api_infrastructure.md)).
+pnpm infra:deployer:validate
+pnpm infra:deployer:plan
+pnpm infra:deployer:apply
+```
+
+`TF_ENV` selects `environments/<name>/` only. Bootstrap and deployer use their own scripts (no directory override). The first environment is `development`.
 
 VS Code / Cursor: **Tasks: Run Task** → `infra:*`.
 
+## Bootstrap (once, local)
+
+From the **repo root**.
+
+### 0) Confirm AWS session
+
+```sh
+aws sts get-caller-identity --profile development-pack-draft
+```
+
+### 1) Format, validate, plan, apply
+
+```sh
+pnpm infra:fmt
+pnpm infra:bootstrap:validate
+pnpm infra:bootstrap:plan
+# read the plan
+pnpm infra:bootstrap:apply
+```
+
+### 2) ACM validation CNAME
+
+```sh
+cd infrastructure/bootstrap
+terraform output certificate_validation_cname_name
+terraform output certificate_validation_cname_value
+cd ../..
+```
+
+Add that CNAME at your DNS host.
+
+### 3) Wait until the certificate is ISSUED
+
+```sh
+cd infrastructure/bootstrap
+aws acm describe-certificate \
+  --certificate-arn "$(terraform output -raw certificate_arn)" \
+  --profile development-pack-draft \
+  --region us-west-2 \
+  --query 'Certificate.Status'
+cd ../..
+```
+
+### 4) Migrate bootstrap state to S3
+
+```sh
+cd infrastructure/bootstrap
+terraform output state_bucket_name
+cd ../..
+```
+
+Create `infrastructure/bootstrap/backend.tf` with that bucket name:
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket       = "pack-draft-development-terraform-state-<ACCOUNT_ID>"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "us-west-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+```
+
+```sh
+cd infrastructure/bootstrap
+terraform init -migrate-state
+cd ../..
+```
+
+### 5) Confirm the budget email
+
+Check your inbox for the AWS Budgets subscription and confirm it.
+
+## Deployer (once, local, after bootstrap)
+
+### 1) Fill deployer tfvars from bootstrap outputs
+
+```sh
+cd infrastructure/bootstrap
+terraform output state_bucket_name
+terraform output certificate_arn
+cd ../..
+```
+
+Set `state_bucket_name`, `certificate_arn`, and `aws_account_id` in `infrastructure/deployer/terraform.tfvars`.
+
+### 2) Validate, plan, apply
+
+```sh
+pnpm infra:deployer:validate
+pnpm infra:deployer:plan
+# read trust policies and the boundary
+pnpm infra:deployer:apply
+```
+
+### 3) Migrate deployer state to S3
+
+Create `infrastructure/deployer/backend.tf` (same bucket as bootstrap):
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket       = "pack-draft-development-terraform-state-<ACCOUNT_ID>"
+    key          = "deployer/terraform.tfstate"
+    region       = "us-west-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+```
+
+```sh
+cd infrastructure/deployer
+terraform init -migrate-state
+cd ../..
+```
+
+### 4) GitHub
+
+1. Create the `development` Environment (required reviewers only if you want an approval gate).
+2. Add repository variables from deployer outputs:
+
+```sh
+cd infrastructure/deployer
+terraform output terraform_role_arn
+terraform output plan_role_arn
+cd ../..
+```
+
+
+| GitHub variable | Value |
+| --- | --- |
+| `AWS_REGION` | `us-west-2` |
+| `AWS_ROLE_ARN_TERRAFORM` | `terraform_role_arn` output |
+| `AWS_ROLE_ARN_PLAN` | `plan_role_arn` output |
+
 ## Current state
 
-The environment root is still a provider + variables scaffold. Next: bootstrap (S3 state with `use_lockfile`, OIDC roles), then modules for network, Aurora Serverless v2, and a standard ECS API (private subnets, our own ALB). No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.
+Bootstrap and deployer roots are in place (local state until you migrate). The environment root is still a provider + variables scaffold. Next: modules for network, Aurora Serverless v2, and a standard ECS API (private subnets, our own ALB). No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.

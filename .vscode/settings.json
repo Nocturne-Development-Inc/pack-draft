@@ -15,7 +15,7 @@
   "editor.detectIndentation": true,
   "files.associations": {
     "*.tf": "terraform",
-    "*.tfvars": "terraform",
+    "*.tfvars": "terraform-vars",
     "*.hcl": "terraform"
   },
   "workbench.colorCustomizations": {

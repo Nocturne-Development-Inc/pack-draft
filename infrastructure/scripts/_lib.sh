@@ -48,6 +48,28 @@ env_dir() {
   printf '%s' "${dir}"
 }
 
+# Fixed local-only roots (bootstrap, deployer). Never used by CI env scripts.
+local_root_dir() {
+  local name="$1"
+  local dir="${INFRA_ROOT}/${name}"
+  if [[ ! -d "${dir}" ]]; then
+    echo "Missing ${dir}." >&2
+    exit 1
+  fi
+  printf '%s' "${dir}"
+}
+
 cd_env() {
   cd "$(env_dir)"
+}
+
+cd_local_root() {
+  cd "$(local_root_dir "$1")"
+}
+
+require_tfvars() {
+  if [[ ! -f terraform.tfvars ]]; then
+    echo "Missing $(pwd)/terraform.tfvars." >&2
+    exit 1
+  fi
 }

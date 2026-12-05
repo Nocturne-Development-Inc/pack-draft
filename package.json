@@ -29,6 +29,12 @@
     "infra:plan": "./infrastructure/scripts/plan.sh",
     "infra:apply": "./infrastructure/scripts/apply.sh",
     "infra:check": "./infrastructure/scripts/lint.sh && ./infrastructure/scripts/validate.sh",
+    "infra:bootstrap:validate": "./infrastructure/scripts/bootstrap-validate.sh",
+    "infra:bootstrap:plan": "./infrastructure/scripts/bootstrap-plan.sh",
+    "infra:bootstrap:apply": "./infrastructure/scripts/bootstrap-apply.sh",
+    "infra:deployer:validate": "./infrastructure/scripts/deployer-validate.sh",
+    "infra:deployer:plan": "./infrastructure/scripts/deployer-plan.sh",
+    "infra:deployer:apply": "./infrastructure/scripts/deployer-apply.sh",
     "prepare": "husky"
   },
   "devDependencies": {

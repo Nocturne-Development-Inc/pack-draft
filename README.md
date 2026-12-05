@@ -120,7 +120,7 @@ pnpm db:migrate
 | --- | --- | --- |
 | API | `pnpm dev:api` | [apps/api/README.md](apps/api/README.md) |
 | Mobile | `pnpm dev:mobile` | [apps/mobile/README.md](apps/mobile/README.md) |
-| Infra | `pnpm infra:plan` | [infrastructure/README.md](infrastructure/README.md) |
+| Infra | `pnpm infra:bootstrap:plan` (once) / `pnpm infra:plan` | [infrastructure/README.md](infrastructure/README.md) |
 
 Local Postgres defaults: `postgresql://pack:pack@localhost:5432/pack_draft` (see `docker-compose.yml`).
 
@@ -142,10 +142,12 @@ Local Postgres defaults: `postgresql://pack:pack@localhost:5432/pack_draft` (see
 | `pnpm check` | lint + typecheck + test + build (CI-ready) |
 | `pnpm infra:fmt` | Format Terraform under `infrastructure/` |
 | `pnpm infra:lint` | Terraform fmt check + tflint |
-| `pnpm infra:validate` | `terraform validate` for `TF_ENV` (default staging) |
-| `pnpm infra:plan` | Terraform plan using `infrastructure/.env` |
-| `pnpm infra:apply` | Apply saved `tfplan` (or interactive apply) |
+| `pnpm infra:validate` | Validate `environments/$TF_ENV` |
+| `pnpm infra:plan` | Plan `environments/$TF_ENV` |
+| `pnpm infra:apply` | Apply `environments/$TF_ENV` |
 | `pnpm infra:check` | infra lint + validate |
+| `pnpm infra:bootstrap:validate` / `:plan` / `:apply` | Local-only bootstrap (state, cert, budget) |
+| `pnpm infra:deployer:validate` / `:plan` / `:apply` | Local-only deployer (OIDC, GHA roles) |
 
 Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 

@@ -6,7 +6,9 @@ Rules for code under `infrastructure/`. Run `pnpm infra:fmt` before opening a PR
 
 | Path | Role |
 | --- | --- |
-| `environments/<name>/` | Root module for one AWS account / environment |
+| `bootstrap/` | Local-only foundations: state bucket, ACM cert, budget |
+| `deployer/` | Local-only GitHub OIDC + elevated GHA terraform/plan roles |
+| `environments/<name>/` | Root module for one AWS account / environment (CI may apply) |
 | `modules/<name>/` | Shared building blocks called from environments |
 | `scripts/` | Lint, format, validate, plan, apply |
 
@@ -52,7 +54,7 @@ resource "aws_security_group" "api" {
 - Every variable and output has `type` and `description`.
 - Prefer explicit types (`string`, `number`, `bool`, `list(string)`, `map(string)`, objects) over `any`.
 - Defaults are fine for non-secret, environment-safe values. Secrets never get defaults in `.tf` files.
-- Pass secrets with `TF_VAR_*` from `.env` or a secrets manager. Do not commit them in `*.tfvars`.
+- Per-root `terraform.tfvars` holds inputs. Use `infrastructure/.env` for AWS profile/region, not Terraform variables.
 - Validate enums with a `validation` block when the set is small (`staging` / `production`).
 - Mark sensitive outputs with `sensitive = true`.
 
@@ -75,6 +77,7 @@ resource "aws_security_group" "api" {
 - Development, staging, and production are separate roots under `environments/`, each in its own AWS account (ADR-002). The first environment is `development`.
 - Never share a state file across environments.
 - Remote state uses S3 with encryption and `use_lockfile = true` once the bootstrap exists. Do not create a DynamoDB lock table.
+- Apply `bootstrap/` and `deployer/` only with local credentials and their dedicated `pnpm infra:bootstrap:*` / `infra:deployer:*` scripts. CI must never plan or apply them; the elevated GHA roles live in `deployer/`.
 - Plan before apply. Prefer `pnpm infra:plan` then `pnpm infra:apply` with the saved `tfplan`.
 
 ## What not to do
