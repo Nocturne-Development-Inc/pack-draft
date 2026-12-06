@@ -123,6 +123,7 @@ data "aws_iam_policy_document" "deployer_permissions" {
 
   statement {
     sid       = "Kms"
+    effect    = "Allow"
     actions   = ["kms:*"]
     resources = ["*"]
   }
