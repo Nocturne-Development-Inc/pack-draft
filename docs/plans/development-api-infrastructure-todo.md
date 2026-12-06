@@ -276,27 +276,27 @@ Branch: `feat/infra-teardown`
 
 Agent:
 
-- [ ] Confirm `protect_resources` drives every protection: ALB deletion protection, Aurora deletion protection and final snapshot, ECR force delete, access log bucket force destroy.
-- [ ] `infrastructure/scripts/pre-destroy.sh`:
-  - [ ] Stop running one-off tasks in the cluster.
-  - [ ] Deregister and delete every task definition revision in the API family.
-- [ ] `infrastructure/scripts/destroy.sh`:
-  - [ ] Load `.env`.
-  - [ ] Refuse `TF_ENV=production` unless an explicit override variable is set.
-  - [ ] Require typing the environment name.
-  - [ ] Run `pre-destroy.sh`.
-  - [ ] `terraform plan -destroy -out=tfdestroy`, show it, ask again, apply that file.
-  - [ ] Print a reminder to delete the ALB CNAME.
-  - [ ] Run `verify-teardown.sh`.
-- [ ] `infrastructure/scripts/verify-teardown.sh`: list resources still tagged `Project=pack-draft` and `Environment=<env>` using `aws resourcegroupstaggingapi get-resources`. Read-only. Exit non-zero if any are found.
-- [ ] `infrastructure/scripts/destroy-bootstrap.sh`:
-  - [ ] Refuse if the development state still lists resources.
-  - [ ] Pull bootstrap state to a local file and switch to a local backend.
-  - [ ] Empty all versions of the state bucket.
-  - [ ] Destroy bootstrap.
-  - [ ] Print what remains: the validation CNAME and the GitHub settings.
-- [ ] Add `infra:destroy`, `infra:destroy:bootstrap`, and `infra:verify-teardown` to the root `package.json`.
-- [ ] Add a "Teardown" section to `infrastructure/README.md`: what it removes, what it cannot, the order.
+- [x] Confirm `protect_resources` drives every protection: ALB deletion protection, Aurora deletion protection and final snapshot, ECR force delete, access log bucket force destroy.
+- [x] `infrastructure/scripts/pre-destroy.sh`:
+  - [x] Stop running one-off tasks in the cluster.
+  - [x] Deregister and delete every task definition revision in the API family.
+- [x] `infrastructure/scripts/destroy.sh`:
+  - [x] Load `.env`.
+  - [x] Refuse `TF_ENV=production` unless an explicit override variable is set.
+  - [x] Require typing the environment name.
+  - [x] Run `pre-destroy.sh`.
+  - [x] `terraform plan -destroy -out=tfdestroy`, show it, ask again, apply that file.
+  - [x] Print a reminder to delete the ALB CNAME.
+  - [x] Run `verify-teardown.sh`.
+- [x] `infrastructure/scripts/verify-teardown.sh`: list resources still tagged `Project=pack-draft` and `Environment=<env>` using `aws resourcegroupstaggingapi get-resources`. Read-only. Exit non-zero if unexpected resources remain (bootstrap/deployer leftovers allowlisted).
+- [x] `infrastructure/scripts/destroy-bootstrap.sh`:
+  - [x] Refuse if the development state still lists resources.
+  - [x] Pull bootstrap state to a local file and switch to a local backend.
+  - [x] Empty all versions of the state bucket.
+  - [x] Destroy bootstrap.
+  - [x] Print what remains: the validation CNAME and the GitHub settings.
+- [x] Add `infra:destroy`, `infra:destroy:bootstrap`, and `infra:verify-teardown` to the root `package.json`.
+- [x] Add a "Teardown" section to `infrastructure/README.md`: what it removes, what it cannot, the order.
 
 You:
 

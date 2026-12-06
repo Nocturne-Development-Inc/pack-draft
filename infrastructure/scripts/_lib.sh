@@ -75,3 +75,58 @@ require_tfvars() {
     exit 1
   fi
 }
+
+tf_env_name() {
+  printf '%s' "${TF_ENV:-development}"
+}
+
+# Project name for resource naming. Prefer PROJECT_NAME, else env terraform.tfvars, else pack-draft.
+project_name() {
+  if [[ -n "${PROJECT_NAME:-}" ]]; then
+    printf '%s' "${PROJECT_NAME}"
+    return
+  fi
+  local tfvars
+  tfvars="$(env_dir)/terraform.tfvars"
+  if [[ -f "${tfvars}" ]]; then
+    local value
+    value="$(sed -n 's/^[[:space:]]*project_name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "${tfvars}" | head -n1)"
+    if [[ -n "${value}" ]]; then
+      printf '%s' "${value}"
+      return
+    fi
+  fi
+  printf '%s' "pack-draft"
+}
+
+name_prefix() {
+  printf '%s-%s' "$(project_name)" "$(tf_env_name)"
+}
+
+refuse_production_destroy() {
+  if [[ "$(tf_env_name)" == "production" && "${ALLOW_PRODUCTION_DESTROY:-}" != "1" ]]; then
+    echo "Refusing TF_ENV=production destroy. Set ALLOW_PRODUCTION_DESTROY=1 to override." >&2
+    exit 1
+  fi
+}
+
+# Prompt the operator to type the environment name. Exits on mismatch.
+confirm_typed_env() {
+  local label="${1:-Type the environment name to continue}"
+  local expected
+  expected="$(tf_env_name)"
+  local typed
+  printf '%s [%s]: ' "${label}" "${expected}" >/dev/tty
+  read -r typed </dev/tty
+  if [[ "${typed}" != "${expected}" ]]; then
+    echo "Confirmation failed (expected '${expected}', got '${typed}')." >&2
+    exit 1
+  fi
+}
+
+require_aws_cli() {
+  if ! command -v aws >/dev/null 2>&1; then
+    echo "aws CLI not found on PATH." >&2
+    exit 1
+  fi
+}
