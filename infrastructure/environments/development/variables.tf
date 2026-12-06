@@ -78,3 +78,42 @@ variable "db_max_acu" {
   default     = 1
 }
 
+variable "github_repository" {
+  description = "GitHub repository (owner/name) for the API deploy role OIDC trust."
+  type        = string
+  default     = "Nocturne-Development-Inc/pack-draft"
+}
+
+variable "api_desired_count" {
+  description = "Desired number of API ECS tasks. Keep 0 until a real image exists."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.api_desired_count >= 0
+    error_message = "api_desired_count must be >= 0."
+  }
+}
+
+variable "api_min_capacity" {
+  description = "Application Auto Scaling minimum when api_desired_count > 0."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.api_min_capacity >= 0
+    error_message = "api_min_capacity must be >= 0."
+  }
+}
+
+variable "api_max_capacity" {
+  description = "Application Auto Scaling maximum when api_desired_count > 0."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.api_max_capacity >= 1
+    error_message = "api_max_capacity must be >= 1."
+  }
+}
+

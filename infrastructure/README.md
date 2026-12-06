@@ -7,7 +7,7 @@ infrastructure/
   bootstrap/<env>/            Local-only: state bucket (one AWS project per env)
   deployer/<env>/             Local-only: OIDC, permissions boundary, GHA roles
   environments/<env>/         ACM cert, budget, app stack (CI applies this later)
-  modules/                    Shared modules (network, database; app next)
+  modules/                    Shared modules (network, database, ecr, ecs)
   scripts/                    fmt, lint, validate, plan, apply
   STYLE.md                    Terraform style guide
   .env.example                AWS profile / region (not Terraform variables)
@@ -280,4 +280,4 @@ Then plan bootstrap (no cert/budget destroy) and plan the env (no cert/budget cr
 
 ## Current state
 
-Bootstrap owns the state bucket only. The development env root owns the ACM certificate and monthly budget; network/database/app modules come next. No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.
+Bootstrap owns the state bucket only. The development env root owns the ACM certificate, monthly budget, and ALB/task security groups; modules cover network, database, ecr, and ecs. No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.

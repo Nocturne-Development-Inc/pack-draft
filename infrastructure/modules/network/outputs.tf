@@ -29,6 +29,11 @@ output "flow_log_group_name" {
 }
 
 output "endpoint_security_group_id" {
-  description = "Security group ID attached to interface VPC endpoints."
+  description = "Security group ID attached to interface VPC endpoints. Add ingress from task security groups in the environment root."
   value       = aws_security_group.endpoints.id
+}
+
+output "s3_prefix_list_id" {
+  description = "Prefix list ID for the S3 gateway endpoint (task egress to S3)."
+  value       = aws_vpc_endpoint.s3.prefix_list_id
 }

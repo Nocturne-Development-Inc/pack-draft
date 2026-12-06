@@ -36,7 +36,7 @@ Region: `us-west-2`. Compute: standard ECS on Fargate (ARM64) behind our own ALB
 - [ ] Include the `infra-destroy.yml` workflow as well as the local script [yes].
 - [ ] AWS WAF on the ALB [not now].
 - [ ] Move bootstrap state into the S3 bucket after creation [yes].
-- [ ] Sizing and counts: 2 tasks, 0.5 vCPU, 1 GB, autoscaling 2 to 4 [as listed].
+- [ ] Sizing and counts: configurable desired/min/max; development defaults desired 0, min 1, max 2, 0.5 vCPU, 1 GB [as listed].
 
 ---
 
@@ -223,47 +223,48 @@ Done when: `pnpm infra:plan` reads and writes state in the S3 bucket and shows o
 
 ---
 
-## PR 4: App module and alarms
+## PR 4: ECR + ECS modules (no alarms)
 
-Branch: `feat/infra-app`
+Branch: `feat/infra-ecs`
 
-Agent: `modules/app`
+Agent: network / database / env SGs
+
+- [ ] Network: output `s3_prefix_list_id`. Remove CIDR ingress on the endpoint SG; add task-SG ingress from the env.
+- [ ] Database: output `master_username`. Wire `allowed_security_groups` with the task SG.
+- [ ] Env `security_groups.tf`: ALB (80/443 from the internet) and task (3000 from ALB; egress 443 to endpoints + S3 prefix list; egress 5432 to the database SG).
+
+Agent: `modules/ecr`
 
 - [ ] ECR repository: immutable tags, scan on push, lifecycle policy keeping the last 10 images, `force_delete = !var.protect_resources`.
+- [ ] Outputs: repository URL, ARN, name.
+
+Agent: `modules/ecs`
+
 - [ ] CloudWatch log group, 7-day retention.
 - [ ] ECS cluster with Container Insights on, and `aws_ecs_cluster_capacity_providers` for `FARGATE`.
-- [ ] Security groups:
-  - [ ] ALB: 443 and 80 from the internet.
-  - [ ] Task: 3000 from the ALB group only. Outbound 443 to the endpoint group and the S3 prefix list, and 5432 to the database group.
-- [ ] S3 bucket for ALB access logs: encryption, public access blocked, bucket policy for the regional ELB log delivery account, 30-day expiry, `force_destroy = !var.protect_resources`.
+- [ ] S3 bucket for ALB access logs: encryption, public access blocked, bucket policy for `logdelivery.elasticloadbalancing.amazonaws.com`, 30-day expiry, `force_destroy = !var.protect_resources`.
 - [ ] ALB in the public subnets: `enable_deletion_protection = var.protect_resources`, `drop_invalid_header_fields = true`, access logs on.
 - [ ] Target group: type `ip`, port 3000, protocol HTTP, health check `/health`, short deregistration delay.
-- [ ] HTTPS listener (443) with the env-root certificate (`aws_acm_certificate.api` ARN, or a module input) and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
+- [ ] HTTPS listener (443) with the env-root certificate ARN and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
 - [ ] HTTP listener (80) redirecting to 443.
 - [ ] IAM roles, all with path `/pack-draft/` and the boundary attached:
   - [ ] Task execution role: `AmazonECSTaskExecutionRolePolicy` plus `GetSecretValue` on the database secret. Trust with `aws:SourceAccount` and a cluster-scoped `aws:SourceArn`.
   - [ ] Task role: `ssmmessages` actions for ECS Exec only.
-  - [ ] App deploy role for GitHub: trust subject `repo:<repo>:environment:development`. ECR push, `ecs:RegisterTaskDefinition` and `DescribeTaskDefinition`, `UpdateService` and `DescribeServices` on this service, `RunTask` and `DescribeTasks` on this cluster, `iam:PassRole` on the execution and task roles.
+  - [ ] App deploy role for GitHub: trust subject `repo:<repo>:environment:<env>`. ECR push, `ecs:RegisterTaskDefinition` and `DescribeTaskDefinition`, `UpdateService` and `DescribeServices` on this service, `RunTask` and `DescribeTasks` on this cluster, `iam:PassRole` on the execution and task roles.
 - [ ] Task definition: `awsvpc`, Fargate, ARM64 on Linux, 0.5 vCPU, 1 GB. Container `api`, port 3000, `awslogs` driver, `NODE_ENV=production`. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` as env vars. `DB_PASSWORD` from `<secret-arn>:password::`. Initial image is `<ecr-url>:bootstrap` (never pulled while desired count is 0).
 - [ ] ECS service: `desired_count = var.api_desired_count`, private subnets, no public IP, ECS Exec on, circuit breaker with rollback, health-check grace period, 100% minimum healthy, 200% maximum, `lifecycle { ignore_changes = [task_definition] }`.
-- [ ] Application Auto Scaling: min 2, max 4, target 60% CPU. Respect `api_desired_count = 0` on first apply.
-- [ ] Variables: `api_desired_count` (default `0`), `api_domain_name`, `github_repository`, `protect_resources`, `alarm_email`.
-- [ ] Outputs: ALB DNS name, ECR URL, cluster name, service name, task family, security group IDs, deploy role ARN.
-
-Agent: alarms (in `modules/app` and `modules/database`)
-
-- [ ] SNS topic with an email subscription.
-- [ ] Alarms: ALB 5xx rate, unhealthy targets, ECS running tasks below desired, ECS CPU high, ECS memory high, Aurora CPU high, Aurora max ACU reached.
+- [ ] Application Auto Scaling: only when `api_desired_count > 0`; min/max from vars (dev defaults min 1, max 2), target 60% CPU.
+- [ ] Variables: `api_desired_count` (default `0`), `api_min_capacity` (default `1`), `api_max_capacity` (default `2`), `github_repository`, `protect_resources`, ECR URL/ARN, SG IDs, cert ARN, DB connection fields.
+- [ ] Outputs: ALB DNS name, cluster name, service name, task family, deploy role ARN.
 
 Agent: `environments/development`
 
-- [ ] `app.tf` calls the module. Pass the task security group into `modules/database`.
+- [ ] `ecr.tf` and `ecs.tf` call the modules. Pass the task security group into `modules/database`.
 - [ ] Output the ALB DNS name with a note that you must point the CNAME at it.
 
 You:
 
 - [ ] `pnpm infra:validate`, `pnpm infra:plan`, read the plan.
-- [ ] Confirm the SNS email subscription after the first apply.
 
 Done when: the plan applies cleanly with `api_desired_count = 0` and the ALB answers on 443 with a certificate error only if the CNAME is missing.
 

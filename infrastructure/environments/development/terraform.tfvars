@@ -10,3 +10,7 @@ endpoint_az_count = 1
 protect_resources = false
 db_min_acu        = 0
 db_max_acu        = 1
+api_desired_count = 0
+api_min_capacity  = 1
+api_max_capacity  = 2
+github_repository = "Nocturne-Development-Inc/pack-draft"

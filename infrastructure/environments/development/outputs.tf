@@ -58,6 +58,21 @@ output "endpoint_security_group_id" {
   value       = module.network.endpoint_security_group_id
 }
 
+output "s3_prefix_list_id" {
+  description = "Prefix list ID for the S3 gateway endpoint."
+  value       = module.network.s3_prefix_list_id
+}
+
+output "alb_security_group_id" {
+  description = "Security group ID for the API ALB."
+  value       = aws_security_group.alb.id
+}
+
+output "api_task_security_group_id" {
+  description = "Security group ID for API ECS tasks."
+  value       = aws_security_group.api_task.id
+}
+
 output "db_endpoint" {
   description = "Aurora writer endpoint hostname."
   value       = module.database.endpoint
@@ -82,4 +97,44 @@ output "db_master_user_secret_arn" {
 output "db_security_group_id" {
   description = "Security group ID attached to the Aurora cluster."
   value       = module.database.security_group_id
+}
+
+output "db_master_username" {
+  description = "Aurora master username (DB_USER)."
+  value       = module.database.master_username
+}
+
+output "ecr_repository_url" {
+  description = "ECR repository URL for the API image."
+  value       = module.ecr.repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ECR repository ARN for the API image."
+  value       = module.ecr.repository_arn
+}
+
+output "alb_dns_name" {
+  description = "ALB DNS name. Add a CNAME from api_domain_name to this value at your DNS host."
+  value       = module.ecs.alb_dns_name
+}
+
+output "ecs_cluster_name" {
+  description = "ECS cluster name for the API."
+  value       = module.ecs.cluster_name
+}
+
+output "ecs_service_name" {
+  description = "ECS service name for the API."
+  value       = module.ecs.service_name
+}
+
+output "ecs_task_family" {
+  description = "ECS task definition family for the API."
+  value       = module.ecs.task_family
+}
+
+output "api_deploy_role_arn" {
+  description = "IAM role ARN for GitHub Actions API deploys (AWS_ROLE_ARN_DEPLOY)."
+  value       = module.ecs.deploy_role_arn
 }
