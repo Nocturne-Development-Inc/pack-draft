@@ -1,8 +1,13 @@
-name: Development
+name: Development Backend
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - 'apps/api/**'
+      - 'infrastructure/**'
+      - '.github/workflows/development-backend.yml'
+      - '.github/actions/**'
   workflow_dispatch:
 
 permissions:

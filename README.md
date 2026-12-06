@@ -153,17 +153,19 @@ Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
 ## CI/CD
 
-| Environment | Trigger                         | Workflow                |
-| ----------- | ------------------------------- | ----------------------- |
-| development | Pull request opened or updated  | `development.yml`       |
-| staging     | PR merged into `main`           | `staging.yml` (stub)    |
-| production  | Tagged GitHub Release published | `production.yml` (stub) |
+| Environment | Trigger                         | Workflow                        |
+| ----------- | ------------------------------- | ------------------------------- |
+| development | Pull request opened or updated  | `development-backend.yml`       |
+| staging     | PR merged into `main`           | `staging-backend.yml` (stub)    |
+| production  | Tagged GitHub Release published | `production-backend.yml` (stub) |
 
-`development.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan and apply; push the API and lambda images to ECR; update the lambdas; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
+Backend workflows run only when `apps/api/**`, `infrastructure/**`, the matching workflow file, or `.github/actions/**` change (`workflow_dispatch` still runs on demand). Mobile-only and docs-only PRs skip them.
+
+`development-backend.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan and apply; push the API and lambda images to ECR; update the lambdas; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
 
 `infra-destroy.yml` is manual (`workflow_dispatch`) with a typed `development` confirmation.
 
-AWS steps use the `development` Environment and the repository variables `AWS_REGION` and `AWS_ROLE_ARN_DEPLOYER`. There is one deployer role per environment. Bootstrap and deployer stay local-only. Setup details: [infrastructure/README.md](infrastructure/README.md).
+AWS steps use the `development` Environment and the repository variables `AWS_REGION` and `AWS_ROLE_ARN_DEPLOYER`. Do not add required reviewers or a wait timer on that Environment — PR deploys must run without an approval gate. There is one deployer role per environment. Bootstrap and deployer stay local-only. Setup details: [infrastructure/README.md](infrastructure/README.md).
 
 ## Conventions
 
