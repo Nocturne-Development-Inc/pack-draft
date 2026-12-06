@@ -14,7 +14,10 @@ export type AppDeps = {
   pool?: Pool;
 };
 
-export async function buildApp(env: Pick<Env, "LOG_LEVEL" | "DATABASE_URL">, deps: AppDeps = {}) {
+export async function buildApp(
+  env: Pick<Env, "LOG_LEVEL" | "DATABASE_URL" | "NODE_ENV">,
+  deps: AppDeps = {},
+) {
   const { db, pool } = deps.db && deps.pool ? { db: deps.db, pool: deps.pool } : createDb(env);
 
   const app = Fastify({

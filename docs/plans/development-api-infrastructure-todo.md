@@ -300,38 +300,36 @@ Agent:
 
 You:
 
-- [ ] Dry run: `pnpm infra:plan` then read the `-destroy` plan from `destroy.sh` and answer no at the confirm.
-- [ ] Do a real destroy and rebuild of development once, early, to prove it works. Update the ALB CNAME after the rebuild.
+- [x] Dry run: `pnpm infra:plan` then read the `-destroy` plan from `destroy.sh` and answer no at the confirm.
+- [x] Do a real destroy and rebuild of development once, early, to prove it works. Update the ALB CNAME after the rebuild.
 
 Done when: a full destroy of development finishes with `verify-teardown.sh` reporting nothing, and a rebuild works.
 
 ---
 
-## PR 6: API container and app changes
+## PR 6: API container and generic Lambda
 
 Branch: `feat/api-container`
 
 Agent:
 
-- [ ] `apps/api/Dockerfile`: `linux/arm64`, pinned Node LTS (match `.nvmrc`), multi-stage pnpm build, non-root user, copies `dist/` and `drizzle/` migrations.
-- [ ] `apps/api/.dockerignore`.
-- [ ] `apps/api/src/db/index.ts` pool settings:
-  - [ ] `connectionTimeoutMillis` about 30 seconds, to ride out the Aurora resume.
-  - [ ] Small `max` (about 5).
-  - [ ] `idleTimeoutMillis` so idle connections close and Aurora can pause.
-  - [ ] TLS for non-local hosts.
-- [ ] `apps/api/src/env.ts`: build `DATABASE_URL` from `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` when `DATABASE_URL` is not set. URL-encode the password. Update `env` tests.
-- [ ] `apps/api/src/migrate.ts`: Drizzle migrator, runs from the image without `drizzle-kit`. Add a `db:migrate:prod` script.
-- [ ] Confirm `/health` returns 200 without needing the database to be awake (or decide what it should check, so a paused database does not fail the ALB check).
-- [ ] Check graceful shutdown still closes the pool on `SIGTERM`.
-- [ ] Update `apps/api/README.md` with the container and env variables.
+- [x] `apps/api/Dockerfile`: `linux/arm64`, Node 24, multi-stage pnpm, uid 1000, `dist/` + RDS CA (no `drizzle/`).
+- [x] `apps/api/Dockerfile.dockerignore` (repo-root build context).
+- [x] `apps/api/src/db/index.ts` pool: `max` 5, `connectionTimeoutMillis` 30s, `idleTimeoutMillis` 10s, TLS in production with RDS CA.
+- [x] `apps/api/src/env.ts`: build `DATABASE_URL` from `DB_*` when unset; URL-encode password; tests.
+- [x] `apps/api/lambdas/`: shared cached Secrets Manager helper; `migrate` handler + Dockerfile; `src/db/migrate.ts` runner; `db:migrate:prod`.
+- [x] Generic `infrastructure/modules/lambda` (ECR image in); development ECR-per-lambda, shared lambda SG, `lambda_image_tags`.
+- [x] Deployer: Lambda IAM + PassRole to `lambda.amazonaws.com`; boundary VPC ENI actions.
+- [x] Confirm `/health` is liveness-only; SIGTERM still closes the pool.
+- [x] Update `apps/api/README.md` and modules README.
 
 You:
 
-- [ ] `pnpm check`.
-- [ ] Optional: build the image locally with Docker and run it against `docker compose` Postgres.
+- [x] `pnpm install` (if `@aws-sdk/client-secrets-manager` is not in `node_modules` yet), then `pnpm check`.
+- [x] Apply deployer, then development (creates migrate ECR; function waits for `lambda_image_tags`).
+- [x] Optional: build both images locally; run the migrate image against `docker compose` Postgres.
 
-Done when: the image builds for arm64 and the migrate script runs against a local database.
+Done when: the API image builds for arm64, the migrate lambda image builds, and `pnpm check` passes.
 
 ---
 
@@ -346,9 +344,10 @@ Agent: create `.github/workflows/`. All workflows set `permissions: id-token: wr
 - [ ] `infra-apply.yml`: on push to `main` for `infrastructure/**`, and manual dispatch. `development` Environment. Assume the Terraform role. Plan, then apply the saved plan (it waits for approval only if the Environment has required reviewers).
 - [ ] `infra-destroy.yml` (if kept): manual dispatch only, a typed confirmation input, the `development` Environment, the Terraform role. Runs the same steps as `destroy.sh`. Never touches bootstrap.
 - [ ] `deploy-api.yml`: on push to `main` for `apps/api/**`. `development` Environment. Assume the Terraform role (`AWS_ROLE_ARN_TERRAFORM`).
-  - [ ] Build and push the arm64 image tagged with the git SHA.
+  - [ ] Matrix over `apps/api/lambdas/*/Dockerfile`: build and push each arm64 image tagged with the git SHA; `update-function-code`; wait for `function-updated`.
+  - [ ] `aws lambda invoke` the `migrate` function; fail on `FunctionError`.
+  - [ ] Build and push the API arm64 image tagged with the git SHA.
   - [ ] Render a new task definition from the family's latest revision with the new image.
-  - [ ] Run the migration as a one-off task with the command `node dist/migrate.js`. Fail on a non-zero exit code.
   - [ ] Update the service and wait for it to be stable.
   - [ ] `concurrency` group per environment, no cancel in progress.
 - [ ] Add a `.github/PULL_REQUEST_TEMPLATE.md` only if you want one. The git workflow rule mentions it.
@@ -366,8 +365,9 @@ Done when: all five workflows run, and `infra-plan` succeeds on a PR.
 
 - [ ] Merge PRs 1 to 7 in order.
 - [ ] Confirm `infra-apply` created everything with `api_desired_count = 0`.
-- [ ] Merge any API change under `apps/api/` (or run `deploy-api` by hand) so the first image is built, pushed and migrated.
-- [ ] Confirm the first task definition revision exists and the migration task exited 0.
+- [ ] Merge any API change under `apps/api/` (or run `deploy-api` by hand) so the first API and migrate images are pushed.
+- [ ] Set `lambda_image_tags = { migrate = "<sha>" }` and apply so Terraform creates the migrate function; confirm invoke exits without `FunctionError`.
+- [ ] Confirm the first task definition revision exists.
 - [ ] Set `api_desired_count = 2` in the development variables, merge, and let `infra-apply` run.
 - [ ] Wait for the service to be stable (2 running tasks, 2 healthy targets).
 - [ ] Add the ALB CNAME at your DNS host: `<api_domain_name>` to the ALB DNS name.

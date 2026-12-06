@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-lambdas/
 .DS_Store
 *.log
 .env

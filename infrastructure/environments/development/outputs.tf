@@ -114,6 +114,26 @@ output "ecr_repository_arn" {
   value       = module.ecr.repository_arn
 }
 
+output "lambda_security_group_id" {
+  description = "Shared security group ID for API lambdas."
+  value       = aws_security_group.lambda.id
+}
+
+output "lambda_ecr_repository_urls" {
+  description = "ECR repository URLs keyed by lambda name."
+  value       = { for name, repo in module.lambda_ecr : name => repo.repository_url }
+}
+
+output "lambda_function_names" {
+  description = "Lambda function names keyed by lambda name (only functions with an image tag)."
+  value       = { for name, fn in module.lambda : name => fn.function_name }
+}
+
+output "lambda_function_arns" {
+  description = "Lambda function ARNs keyed by lambda name (only functions with an image tag)."
+  value       = { for name, fn in module.lambda : name => fn.function_arn }
+}
+
 output "alb_dns_name" {
   description = "ALB DNS name. Add a CNAME from api_domain_name to this value at your DNS host."
   value       = module.ecs.alb_dns_name

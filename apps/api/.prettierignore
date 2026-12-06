@@ -1,4 +1,5 @@
 dist
+dist-lambdas
 coverage
 drizzle
 node_modules

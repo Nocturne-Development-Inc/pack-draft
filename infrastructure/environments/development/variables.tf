@@ -144,3 +144,9 @@ variable "log_retention_days" {
   }
 }
 
+variable "lambda_image_tags" {
+  description = "Map of lambda name to ECR image tag. Empty until CI has pushed the first image for that lambda. Example: { migrate = \"abc1234\" }."
+  type        = map(string)
+  default     = {}
+}
+

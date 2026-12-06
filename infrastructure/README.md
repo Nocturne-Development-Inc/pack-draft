@@ -7,7 +7,7 @@ infrastructure/
   bootstrap/<env>/            Local-only: state bucket (one AWS project per env)
   deployer/<env>/             Local-only: OIDC, permissions boundary, GHA roles
   environments/<env>/         ACM cert, budget, app stack (CI applies this later)
-  modules/                    Shared modules (network, database, ecr, ecs)
+  modules/                    Shared modules (network, database, ecr, ecs, lambda)
   scripts/                    fmt, lint, validate, plan, apply, destroy
   STYLE.md                    Terraform style guide
   .env.example                AWS profile / region (not Terraform variables)

@@ -16,7 +16,7 @@ describe("GET /health", () => {
 
   beforeAll(async () => {
     app = await buildApp(
-      { LOG_LEVEL: "silent", DATABASE_URL: DEFAULT_DATABASE_URL },
+      { LOG_LEVEL: "silent", DATABASE_URL: DEFAULT_DATABASE_URL, NODE_ENV: "test" },
       { db: {} as Db, pool: stubPool() },
     );
   });
@@ -44,8 +44,10 @@ describe("loadEnv", () => {
     expect(() => loadEnv({ PORT: "nope" })).toThrow(/Invalid environment/);
   });
 
-  it("requires DATABASE_URL in production", () => {
-    expect(() => loadEnv({ NODE_ENV: "production" })).toThrow(/DATABASE_URL is required/);
+  it("requires DATABASE_URL or DB_* in production", () => {
+    expect(() => loadEnv({ NODE_ENV: "production" })).toThrow(
+      /DATABASE_URL is required when NODE_ENV is production/,
+    );
   });
 
   it("accepts an explicit DATABASE_URL in production", () => {
@@ -57,6 +59,52 @@ describe("loadEnv", () => {
     ).toMatchObject({
       NODE_ENV: "production",
       DATABASE_URL: "postgresql://prod:prod@db:5432/pack",
+    });
+  });
+
+  it("builds DATABASE_URL from DB_* parts", () => {
+    expect(
+      loadEnv({
+        NODE_ENV: "production",
+        DB_HOST: "db.example",
+        DB_PORT: "5432",
+        DB_NAME: "pack_draft",
+        DB_USER: "pack_draft",
+        DB_PASSWORD: "secret",
+      }),
+    ).toMatchObject({
+      DATABASE_URL: "postgresql://pack_draft:secret@db.example:5432/pack_draft",
+    });
+  });
+
+  it("URL-encodes special characters in the DB password", () => {
+    expect(
+      loadEnv({
+        NODE_ENV: "production",
+        DB_HOST: "db.example",
+        DB_PORT: "5432",
+        DB_NAME: "pack_draft",
+        DB_USER: "pack_draft",
+        DB_PASSWORD: "p@ss/w:rd?",
+      }),
+    ).toMatchObject({
+      DATABASE_URL: "postgresql://pack_draft:p%40ss%2Fw%3Ard%3F@db.example:5432/pack_draft",
+    });
+  });
+
+  it("prefers DATABASE_URL over DB_* parts", () => {
+    expect(
+      loadEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://explicit:explicit@db:5432/pack",
+        DB_HOST: "ignored",
+        DB_PORT: "5432",
+        DB_NAME: "ignored",
+        DB_USER: "ignored",
+        DB_PASSWORD: "ignored",
+      }),
+    ).toMatchObject({
+      DATABASE_URL: "postgresql://explicit:explicit@db:5432/pack",
     });
   });
 });
