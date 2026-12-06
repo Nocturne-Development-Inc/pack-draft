@@ -1,11 +1,11 @@
 output "alb_dns_name" {
-  description = "DNS name of the API Application Load Balancer. Point the API hostname CNAME at this value."
-  value       = aws_lb.api.dns_name
+  description = "DNS name of the Application Load Balancer. Point the hostname CNAME at this value."
+  value       = aws_lb.main.dns_name
 }
 
 output "alb_arn" {
-  description = "ARN of the API Application Load Balancer."
-  value       = aws_lb.api.arn
+  description = "ARN of the Application Load Balancer."
+  value       = aws_lb.main.arn
 }
 
 output "cluster_name" {
@@ -19,18 +19,13 @@ output "cluster_arn" {
 }
 
 output "service_name" {
-  description = "Name of the API ECS service."
-  value       = aws_ecs_service.api.name
+  description = "Name of the ECS service."
+  value       = aws_ecs_service.main.name
 }
 
 output "task_family" {
-  description = "Task definition family for the API."
-  value       = aws_ecs_task_definition.api.family
-}
-
-output "deploy_role_arn" {
-  description = "IAM role ARN assumed by GitHub Actions to push images and update the service."
-  value       = aws_iam_role.deploy.arn
+  description = "Task definition family."
+  value       = aws_ecs_task_definition.main.family
 }
 
 output "execution_role_arn" {

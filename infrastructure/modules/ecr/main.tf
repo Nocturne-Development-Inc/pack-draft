@@ -20,10 +20,24 @@ resource "aws_ecr_repository" "main" {
 resource "aws_ecr_lifecycle_policy" "main" {
   repository = aws_ecr_repository.main.name
 
+  # ECR applies rules in priority order. The catch-all "any" rule must have the highest number.
   policy = jsonencode({
     rules = [
       {
         rulePriority = 1
+        description  = "Expire untagged images after ${var.untagged_expire_days} days"
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = var.untagged_expire_days
+        }
+        action = {
+          type = "expire"
+        }
+      },
+      {
+        rulePriority = 2
         description  = "Keep the last ${var.lifecycle_keep_count} images"
         selection = {
           tagStatus   = "any"

@@ -2,12 +2,12 @@
 
 Shared modules for development, staging, and production:
 
-| Module | Owns |
-| --- | --- |
-| `network` | VPC, subnets, VPC endpoints, flow logs |
-| `database` | Aurora PostgreSQL, subnet group, parameter group |
-| `ecr` | ECR repository and lifecycle policy |
-| `ecs` | ECS cluster, ALB, task/service, IAM roles, autoscaling |
+| Module     | Owns                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `network`  | VPC, subnets, VPC endpoints, flow logs                                                          |
+| `database` | Aurora PostgreSQL, subnet group, parameter group                                                |
+| `ecr`      | ECR repository and lifecycle policy                                                             |
+| `ecs`      | ECS cluster, ALB and access-log bucket, task/service, task and execution IAM roles, autoscaling |
 
 Add a module when two environments need the same resource shape. Keep environment-specific values in `environments/<name>/`. Security groups that would create a module cycle (ALB, API task) live in the environment root.
 

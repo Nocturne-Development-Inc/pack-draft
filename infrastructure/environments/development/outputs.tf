@@ -133,8 +133,3 @@ output "ecs_task_family" {
   description = "ECS task definition family for the API."
   value       = module.ecs.task_family
 }
-
-output "api_deploy_role_arn" {
-  description = "IAM role ARN for GitHub Actions API deploys (AWS_ROLE_ARN_DEPLOY)."
-  value       = module.ecs.deploy_role_arn
-}

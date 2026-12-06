@@ -212,7 +212,7 @@ Agent: `environments/development`
 - [x] `network.tf` and `database.tf` call the modules.
 - [x] Update `infrastructure/.env.example` region to `us-west-2`.
 - [x] Add outputs for the new IDs.
-- [ ] Task security group is still missing, so the database SG rule is wired in PR 4.
+- [x] Task security group and database SG rule wired in PR 4.
 
 You:
 
@@ -229,42 +229,42 @@ Branch: `feat/infra-ecs`
 
 Agent: network / database / env SGs
 
-- [ ] Network: output `s3_prefix_list_id`. Remove CIDR ingress on the endpoint SG; add task-SG ingress from the env.
-- [ ] Database: output `master_username`. Wire `allowed_security_groups` with the task SG.
-- [ ] Env `security_groups.tf`: ALB (80/443 from the internet) and task (3000 from ALB; egress 443 to endpoints + S3 prefix list; egress 5432 to the database SG).
+- [x] Network: output `s3_prefix_list_id`. Remove CIDR ingress on the endpoint SG; add task-SG ingress from the env.
+- [x] Database: output `master_username`. Wire `allowed_security_groups` with the task SG.
+- [x] Env `security_groups.tf`: ALB (80/443 from the internet) and task (3000 from ALB; egress 443 to endpoints + S3 prefix list; egress 5432 to the database SG).
 
 Agent: `modules/ecr`
 
-- [ ] ECR repository: immutable tags, scan on push, lifecycle policy keeping the last 10 images, `force_delete = !var.protect_resources`.
-- [ ] Outputs: repository URL, ARN, name.
+- [x] ECR repository: immutable tags, scan on push, lifecycle policy keeping the last 10 images, `force_delete = !var.protect_resources`.
+- [x] Outputs: repository URL, ARN, name.
 
 Agent: `modules/ecs`
 
-- [ ] CloudWatch log group, 7-day retention.
-- [ ] ECS cluster with Container Insights on, and `aws_ecs_cluster_capacity_providers` for `FARGATE`.
-- [ ] S3 bucket for ALB access logs: encryption, public access blocked, bucket policy for `logdelivery.elasticloadbalancing.amazonaws.com`, 30-day expiry, `force_destroy = !var.protect_resources`.
-- [ ] ALB in the public subnets: `enable_deletion_protection = var.protect_resources`, `drop_invalid_header_fields = true`, access logs on.
-- [ ] Target group: type `ip`, port 3000, protocol HTTP, health check `/health`, short deregistration delay.
-- [ ] HTTPS listener (443) with the env-root certificate ARN and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
-- [ ] HTTP listener (80) redirecting to 443.
-- [ ] IAM roles, all with path `/pack-draft/` and the boundary attached:
-  - [ ] Task execution role: `AmazonECSTaskExecutionRolePolicy` plus `GetSecretValue` on the database secret. Trust with `aws:SourceAccount` and a cluster-scoped `aws:SourceArn`.
-  - [ ] Task role: `ssmmessages` actions for ECS Exec only.
-  - [ ] App deploy role for GitHub: trust subject `repo:<repo>:environment:<env>`. ECR push, `ecs:RegisterTaskDefinition` and `DescribeTaskDefinition`, `UpdateService` and `DescribeServices` on this service, `RunTask` and `DescribeTasks` on this cluster, `iam:PassRole` on the execution and task roles.
-- [ ] Task definition: `awsvpc`, Fargate, ARM64 on Linux, 0.5 vCPU, 1 GB. Container `api`, port 3000, `awslogs` driver, `NODE_ENV=production`. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` as env vars. `DB_PASSWORD` from `<secret-arn>:password::`. Initial image is `<ecr-url>:bootstrap` (never pulled while desired count is 0).
-- [ ] ECS service: `desired_count = var.api_desired_count`, private subnets, no public IP, ECS Exec on, circuit breaker with rollback, health-check grace period, 100% minimum healthy, 200% maximum, `lifecycle { ignore_changes = [task_definition] }`.
-- [ ] Application Auto Scaling: only when `api_desired_count > 0`; min/max from vars (dev defaults min 1, max 2), target 60% CPU.
-- [ ] Variables: `api_desired_count` (default `0`), `api_min_capacity` (default `1`), `api_max_capacity` (default `2`), `github_repository`, `protect_resources`, ECR URL/ARN, SG IDs, cert ARN, DB connection fields.
-- [ ] Outputs: ALB DNS name, cluster name, service name, task family, deploy role ARN.
+- [x] CloudWatch log group, 7-day retention.
+- [x] ECS cluster with Container Insights on, and `aws_ecs_cluster_capacity_providers` for `FARGATE`.
+- [x] S3 bucket for ALB access logs: encryption, public access blocked, bucket policy for `logdelivery.elasticloadbalancing.amazonaws.com`, 30-day expiry, `force_destroy = !var.protect_resources`.
+- [x] ALB in the public subnets: `enable_deletion_protection = var.protect_resources`, `drop_invalid_header_fields = true`, access logs on.
+- [x] Target group: type `ip`, port 3000, protocol HTTP, health check `/health`, short deregistration delay.
+- [x] HTTPS listener (443) with the env-root certificate ARN and policy `ELBSecurityPolicy-TLS13-1-2-2021-06`.
+- [x] HTTP listener (80) redirecting to 443.
+- [x] IAM roles, all with path `/pack-draft/` and the boundary attached:
+  - [x] Task execution role: `AmazonECSTaskExecutionRolePolicy` plus `GetSecretValue` on the database secret. Trust with `aws:SourceAccount` and a cluster-scoped `aws:SourceArn`.
+  - [x] Task role: `ssmmessages` actions for ECS Exec only.
+  - [x] No separate app deploy role. `deploy-api.yml` assumes the `gha-terraform` role from `deployer/`, which already has `ecr:*`, `ecs:*` and `iam:PassRole` to `ecs-tasks.amazonaws.com` for `/pack-draft/` roles.
+- [x] Task definition: `awsvpc`, Fargate, ARM64 on Linux, 0.5 vCPU, 1 GB. Container `api`, port 3000, `awslogs` driver, `NODE_ENV=production`. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` as env vars. `DB_PASSWORD` from `<secret-arn>:password::`. Initial image is `<ecr-url>:bootstrap` (never pulled while desired count is 0).
+- [x] ECS service: `desired_count = var.api_desired_count`, private subnets, no public IP, ECS Exec on, circuit breaker with rollback, health-check grace period, 100% minimum healthy, 200% maximum, `lifecycle { ignore_changes = [task_definition] }`.
+- [x] Application Auto Scaling: only when `api_desired_count > 0`; min/max from vars (dev defaults min 1, max 2), target 60% CPU.
+- [x] Variables: `api_desired_count` (default `0`), `api_min_capacity` (default `1`), `api_max_capacity` (default `2`), `protect_resources`, ECR URL/ARN, SG IDs, cert ARN, DB connection fields.
+- [x] Outputs: ALB DNS name, cluster name, service name, task family.
 
 Agent: `environments/development`
 
-- [ ] `ecr.tf` and `ecs.tf` call the modules. Pass the task security group into `modules/database`.
-- [ ] Output the ALB DNS name with a note that you must point the CNAME at it.
+- [x] `ecr.tf` and `ecs.tf` call the modules. Pass the task security group into `modules/database`.
+- [x] Output the ALB DNS name with a note that you must point the CNAME at it.
 
 You:
 
-- [ ] `pnpm infra:validate`, `pnpm infra:plan`, read the plan.
+- [x] `pnpm infra:validate`, `pnpm infra:plan`, read the plan.
 
 Done when: the plan applies cleanly with `api_desired_count = 0` and the ALB answers on 443 with a certificate error only if the CNAME is missing.
 
@@ -345,7 +345,7 @@ Agent: create `.github/workflows/`. All workflows set `permissions: id-token: wr
 - [ ] `infra-plan.yml`: on pull request touching `infrastructure/**`. Assume the plan role. `terraform fmt -check`, `validate`, `plan`. Write the plan to the job summary.
 - [ ] `infra-apply.yml`: on push to `main` for `infrastructure/**`, and manual dispatch. `development` Environment. Assume the Terraform role. Plan, then apply the saved plan (it waits for approval only if the Environment has required reviewers).
 - [ ] `infra-destroy.yml` (if kept): manual dispatch only, a typed confirmation input, the `development` Environment, the Terraform role. Runs the same steps as `destroy.sh`. Never touches bootstrap.
-- [ ] `deploy-api.yml`: on push to `main` for `apps/api/**`. `development` Environment. Assume the app deploy role.
+- [ ] `deploy-api.yml`: on push to `main` for `apps/api/**`. `development` Environment. Assume the Terraform role (`AWS_ROLE_ARN_TERRAFORM`).
   - [ ] Build and push the arm64 image tagged with the git SHA.
   - [ ] Render a new task definition from the family's latest revision with the new image.
   - [ ] Run the migration as a one-off task with the command `node dist/migrate.js`. Fail on a non-zero exit code.
@@ -356,7 +356,6 @@ Agent: create `.github/workflows/`. All workflows set `permissions: id-token: wr
 
 You:
 
-- [ ] Add repository variable `AWS_ROLE_ARN_DEPLOY` from the PR 4 output (the other variables were added in PR 2).
 - [ ] Open a test PR touching `infrastructure/` and check `infra-plan` runs and assumes the plan role.
 
 Done when: all five workflows run, and `infra-plan` succeeds on a PR.

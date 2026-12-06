@@ -1,13 +1,13 @@
 resource "aws_ecs_cluster" "main" {
-  name = "${local.name_prefix}-api"
+  name = local.name_prefix
 
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = var.container_insights
   }
 
   tags = {
-    Name = "${local.name_prefix}-api"
+    Name = local.name_prefix
   }
 }
 
