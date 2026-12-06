@@ -8,7 +8,7 @@ infrastructure/
   deployer/<env>/             Local-only: OIDC, permissions boundary, GHA roles
   environments/<env>/         ACM cert, budget, app stack (CI applies this later)
   modules/                    Shared modules (network, database, ecr, ecs)
-  scripts/                    fmt, lint, validate, plan, apply
+  scripts/                    fmt, lint, validate, plan, apply, destroy
   STYLE.md                    Terraform style guide
   .env.example                AWS profile / region (not Terraform variables)
 ```
@@ -113,11 +113,48 @@ pnpm infra:bootstrap:apply
 pnpm infra:deployer:validate
 pnpm infra:deployer:plan
 pnpm infra:deployer:apply
+
+pnpm infra:destroy            # environments/$TF_ENV (local profile)
+pnpm infra:verify-teardown    # tag check after destroy
+pnpm infra:destroy:bootstrap  # only after env is empty
 ```
 
 `TF_ENV` selects `bootstrap/<name>/`, `deployer/<name>/`, and `environments/<name>/`. The first environment is `development`.
 
 VS Code / Cursor: **Tasks: Run Task** → `infra:*`.
+
+## Teardown
+
+Local AWS profile only (`infrastructure/.env`). GitHub Actions destroy (OIDC `gha-terraform` role) lands later; it must never touch bootstrap.
+
+**Order:** destroy the env stack → verify → optionally destroy bootstrap. Deployer is separate and is not removed by these scripts.
+
+| Command                        | Removes                                                                                                                                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm infra:destroy`           | Everything under `environments/$TF_ENV` (network, database, ECR, ECS/ALB, cert, budget, security groups). Runs `pre-destroy.sh` first (stops one-off ECS tasks; deregisters and deletes API task-definition revisions). |
+| `pnpm infra:verify-teardown`   | Nothing (read-only). Fails if tagged `Project` + `Environment` resources remain after filtering known leftovers.                                                                                                        |
+| `pnpm infra:destroy:bootstrap` | The Terraform state bucket. Refuses if the env state still lists resources.                                                                                                                                             |
+
+**Not removed:** deployer stack (OIDC provider, GHA roles, permissions boundary), DNS CNAMEs (ACM validation and ALB), GitHub Environments and repository variables.
+
+**`protect_resources`:** when `false` (development), ALB deletion protection is off, Aurora skips a final snapshot, ECR force-deletes images, and the ALB access-log bucket force-destroys. When `true`, those protections block a clean destroy until you flip the flag and apply.
+
+**Safety:** scripts refuse `TF_ENV=production` unless `ALLOW_PRODUCTION_DESTROY=1`. You must type the environment name before plan-destroy apply (twice on destroy).
+
+**Verify allowlist** (expected after env destroy, ignored by `verify-teardown`):
+
+- State bucket `${project}-${env}-terraform-state-*`
+- `${project}-${env}-gha-terraform`, `${project}-${env}-gha-plan`, `${project}-${env}-permissions-boundary`
+- GitHub OIDC provider `token.actions.githubusercontent.com`
+
+After destroy, delete the ALB CNAME for the API hostname. After a rebuild, point that CNAME at the new `alb_dns_name` output.
+
+```sh
+pnpm infra:destroy            # type the env name at both prompts; answer no / Ctrl-C after reading the plan to dry-run
+pnpm infra:verify-teardown
+# optional, when you also want the state bucket gone:
+pnpm infra:destroy:bootstrap
+```
 
 ## Bootstrap (once, local)
 
@@ -280,4 +317,4 @@ Then plan bootstrap (no cert/budget destroy) and plan the env (no cert/budget cr
 
 ## Current state
 
-Bootstrap owns the state bucket only. The development env root owns the ACM certificate, monthly budget, and ALB/task security groups; modules cover network, database, ecr, and ecs. No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.
+Bootstrap owns the state bucket only. The development env root owns the ACM certificate, monthly budget, and ALB/task security groups; modules cover network, database, ecr, and ecs. Local teardown scripts cover env destroy, tag verify, and bootstrap destroy. No Express Mode. No DynamoDB lock table — remote state uses S3 native lockfiles.

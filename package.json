@@ -35,6 +35,9 @@
     "infra:deployer:validate": "./infrastructure/scripts/deployer-validate.sh",
     "infra:deployer:plan": "./infrastructure/scripts/deployer-plan.sh",
     "infra:deployer:apply": "./infrastructure/scripts/deployer-apply.sh",
+    "infra:destroy": "./infrastructure/scripts/destroy.sh",
+    "infra:destroy:bootstrap": "./infrastructure/scripts/destroy-bootstrap.sh",
+    "infra:verify-teardown": "./infrastructure/scripts/verify-teardown.sh",
     "prepare": "husky"
   },
   "devDependencies": {

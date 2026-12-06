@@ -239,6 +239,30 @@
       "problemMatcher": []
     },
     {
+      "label": "infra:destroy",
+      "type": "shell",
+      "command": "pnpm run infra:destroy",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "shared", "group": "infra" },
+      "problemMatcher": []
+    },
+    {
+      "label": "infra:verify-teardown",
+      "type": "shell",
+      "command": "pnpm run infra:verify-teardown",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "shared", "group": "infra" },
+      "problemMatcher": []
+    },
+    {
+      "label": "infra:destroy:bootstrap",
+      "type": "shell",
+      "command": "pnpm run infra:destroy:bootstrap",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "shared", "group": "infra" },
+      "problemMatcher": []
+    },
+    {
       "label": "infra:check",
       "type": "shell",
       "command": "pnpm run infra:check",
