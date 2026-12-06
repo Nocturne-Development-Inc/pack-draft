@@ -20,7 +20,7 @@ data "aws_iam_policy_document" "deployer_assume" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.environment}"]
+      values   = [local.oidc_sub]
     }
   }
 }

@@ -15,11 +15,11 @@ infrastructure/
 
 Apply `bootstrap/<env>/` and `deployer/<env>/` **only with your local AWS profile**. Never from GitHub Actions. CI later applies `environments/<env>/` only. `TF_ENV` selects the env folder for all three.
 
-| Root                  | Owns                                                                        |
-| --------------------- | --------------------------------------------------------------------------- |
-| `bootstrap/<env>/`    | State bucket for that AWS project                                           |
-| `deployer/<env>/`     | GitHub OIDC provider, permissions boundary, `*-gha-deployer` (one role)     |
-| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app                  |
+| Root                  | Owns                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| `bootstrap/<env>/`    | State bucket for that AWS project                                       |
+| `deployer/<env>/`     | GitHub OIDC provider, permissions boundary, `*-gha-deployer` (one role) |
+| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app              |
 
 The GHA deployer role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state keys, and denied mutating deployer IAM anchors.
 
@@ -88,7 +88,7 @@ AWS_REGION=us-west-2
 AWS_PROFILE=development-pack-draft
 ```
 
-Fill in `infrastructure/bootstrap/development/terraform.tfvars` (`aws_account_id`), `infrastructure/deployer/development/terraform.tfvars` (`state_bucket_name`, `aws_account_id`), and `infrastructure/environments/development/terraform.tfvars` (`api_domain_name`, `budget_email`).
+Fill in `infrastructure/bootstrap/development/terraform.tfvars` (`aws_account_id`), `infrastructure/deployer/development/terraform.tfvars` (`state_bucket_name`, `aws_account_id`, `github_owner_id`, `github_repository_id`), and `infrastructure/environments/development/terraform.tfvars` (`api_domain_name`, `budget_email`). Owner/repo IDs come from the GitHub API (`/repos/{owner}/{repo}`); repos created after 2026-07-15 need them for OIDC trust.
 
 ```sh
 aws sts get-caller-identity --profile development-pack-draft
@@ -257,6 +257,8 @@ cd infrastructure/deployer/development
 terraform output deployer_role_arn
 cd ../../..
 ```
+
+Deployer trust uses the immutable OIDC `sub` (`repo:owner@OWNER_ID/repo@REPO_ID:environment:development`). Set `github_owner_id` / `github_repository_id` in deployer `terraform.tfvars` before apply.
 
 | GitHub variable         | Value                      |
 | ----------------------- | -------------------------- |
