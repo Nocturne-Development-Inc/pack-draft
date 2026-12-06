@@ -1,0 +1,59 @@
+name: Push images
+description: Build the API image and every apps/api/lambdas/*/Dockerfile image for linux/arm64 and push them to ECR, tagged with the given tag.
+
+inputs:
+  tag:
+    description: Image tag (the git SHA).
+    required: true
+  api-repository-url:
+    description: ECR repository URL for the API image.
+    required: true
+  lambda-repository-urls:
+    description: JSON object of lambda name to ECR repository URL.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - uses: aws-actions/amazon-ecr-login@333ae0114d9847e582ad37cfaaab7995fef8d9df # v2.2.0
+
+    - name: Build and push API image
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        REPOSITORY_URL: ${{ inputs.api-repository-url }}
+      run: |
+        set -euo pipefail
+        docker buildx build \
+          --platform linux/arm64 \
+          --provenance=false \
+          --push \
+          -f apps/api/Dockerfile \
+          -t "${REPOSITORY_URL}:${TAG}" \
+          .
+
+    - name: Build and push lambda images
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        LAMBDA_REPOSITORY_URLS: ${{ inputs.lambda-repository-urls }}
+      run: |
+        set -euo pipefail
+        for dockerfile in apps/api/lambdas/*/Dockerfile; do
+          name="$(basename "$(dirname "${dockerfile}")")"
+          url="$(jq -r --arg n "${name}" '.[$n] // empty' <<<"${LAMBDA_REPOSITORY_URLS}")"
+          if [[ -z "${url}" ]]; then
+            echo "No ECR repository for lambda '${name}' in Terraform output lambda_ecr_repository_urls." >&2
+            exit 1
+          fi
+          echo "==> ${name} -> ${url}:${TAG}"
+          docker buildx build \
+            --platform linux/arm64 \
+            --provenance=false \
+            --push \
+            -f "${dockerfile}" \
+            -t "${url}:${TAG}" \
+            .
+        done

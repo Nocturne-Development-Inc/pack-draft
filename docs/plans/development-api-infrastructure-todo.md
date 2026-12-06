@@ -21,17 +21,17 @@ Region: `us-west-2`. Compute: standard ECS on Fargate (ARM64) behind our own ALB
 - [x] HTTPS on a hostname you own. The random ALB name is not used by clients.
 - [x] DNS is manual. You add the certificate validation CNAME once and the ALB CNAME after each rebuild.
 - [x] Tasks in private subnets, VPC endpoints, no NAT gateway (`nat_mode = "none"` by default).
-- [x] Scoped Terraform role with a permissions boundary.
+- [x] Scoped deployer role with a permissions boundary.
 - [x] GitHub Actions for everything for now, including tests. CircleCI is not used.
 - [x] A teardown path for everything Terraform creates.
 - [x] The environment is named `development`. The allowed environment names become `development`, `staging` and `production`. The existing `environments/staging` scaffold is renamed to `environments/development`. Nothing has been created in AWS yet, so there is nothing to migrate.
-- [x] Development deploys from `main` on every merge, with `protect_resources = false` so it can be destroyed and rebuilt freely.
+- [x] Development CI/apply/deploy runs on pull request opened or updated. Staging (stub) on merge to `main`; production (stub) on tagged release. `protect_resources = false` so development can be destroyed and rebuilt freely.
 
 ## Decisions still open (defaults in brackets)
 
 - [ ] API hostname, for example `dev-api.<yourdomain>`. **Needed before PR 2.**
 - [ ] Approval gate on the `development` GitHub Environment [none: applies and deploys run on merge to `main`. Alternative: add required reviewers so `infra-apply` waits for you].
-- [ ] Separate read-only plan role for PR plans [yes].
+- [x] One deployer role per environment. No separate plan role: plan and apply run in one job under the `development` Environment, which only the deployer role trusts.
 - [ ] Task definition owner [Terraform creates it, CI owns image rollouts].
 - [ ] Include the `infra-destroy.yml` workflow as well as the local script [yes].
 - [ ] AWS WAF on the ALB [not now].
@@ -105,7 +105,7 @@ Agent: create local-only `infrastructure/bootstrap/<env>/` (state bucket) and `i
 - [x] `deployer/boundary.tf`: permissions boundary policy.
   - [x] Allows ECR, ECS, CloudWatch Logs, `secretsmanager:GetSecretValue`, `iam:PassRole` to `ecs-tasks.amazonaws.com`, and the `ssmmessages` actions.
   - [x] Denies IAM changes outside the `/pack-draft/` path.
-- [x] `deployer/terraform_role.tf`: `pack-draft-development-gha-terraform` role.
+- [x] `deployer/deployer_role.tf`: `pack-draft-development-gha-deployer` role.
   - [x] Trust: audience `sts.amazonaws.com` and subject `repo:<repo>:environment:development`, both `StringEquals`.
   - [x] Permissions policy built with `aws_iam_policy_document`, scoped to the services in the plan.
   - [x] IAM actions limited to `role/pack-draft/*` and only with our boundary attached.
@@ -115,9 +115,7 @@ Agent: create local-only `infrastructure/bootstrap/<env>/` (state bucket) and `i
   - [x] Budgets manage so the env root can own the monthly cost budget.
   - [x] S3 access to state keys under `development/*` only; deny `bootstrap/*` and `deployer/*`.
   - [x] `iam:CreateServiceLinkedRole` for ECS, ELB, RDS and Application Auto Scaling.
-- [x] `deployer/plan_role.tf`: `pack-draft-development-gha-plan` role.
-  - [x] Trust: subject `repo:<repo>:pull_request`.
-  - [x] `ReadOnlyAccess` plus write on the state `.tflock` key.
+- [x] ~~`deployer/plan_role.tf`: `pack-draft-development-gha-plan` role.~~ Removed in PR 7: one deployer role per environment.
 - [x] `environments/development/certificate.tf`: `aws_acm_certificate` for `api_domain_name`, DNS validation. No validation resource. Output validation CNAME name and value.
 - [x] `environments/development/budget.tf`: monthly `aws_budgets_budget` with an email alert at 80% and 100%.
 - [x] Outputs: bootstrap (bucket); deployer (OIDC, boundary, role ARNs); development env (cert ARN, CNAME).
@@ -144,7 +142,7 @@ You:
 - [x] `pnpm infra:deployer:apply`.
 - [x] Migrate deployer state (`key = deployer/terraform.tfstate`, `use_lockfile = true`) under `deployer/development/`.
 - [x] In GitHub, create the `development` Environment. Add required reviewers only if you chose an approval gate.
-- [x] In GitHub, add repository variables: `AWS_REGION`, `AWS_ROLE_ARN_TERRAFORM`, `AWS_ROLE_ARN_PLAN`.
+- [x] In GitHub, add repository variables: `AWS_REGION`, `AWS_ROLE_ARN_DEPLOYER`. (`AWS_ROLE_ARN_PLAN` and `AWS_ROLE_ARN_TERRAFORM` are no longer used.)
 - [x] Commit and push.
 
 certificate_arn = "arn:aws:acm:us-west-2:105558605817:certificate/7ade3ed7-c1e8-4066-9a57-5684d4cc9e0d"
@@ -153,8 +151,7 @@ certificate_validation_cname_value = "\_80a4adfaa5091fe8671b3bfcaaed96eb.wzccmgt
 state_bucket_name = "pack-draft-development-terraform-state-105558605817"
 oidc_provider_arn = "arn:aws:iam::105558605817:oidc-provider/token.actions.githubusercontent.com"
 permissions_boundary_arn = "arn:aws:iam::105558605817:policy/pack-draft/pack-draft-development-permissions-boundary"
-plan_role_arn = "arn:aws:iam::105558605817:role/pack-draft/pack-draft-development-gha-plan"
-terraform_role_arn = "arn:aws:iam::105558605817:role/pack-draft/pack-draft-development-gha-terraform"
+deployer_role_arn = "arn:aws:iam::105558605817:role/pack-draft/pack-draft-development-gha-deployer"
 
 Done when: the certificate is `ISSUED` under the development env state, bootstrap and deployer state are in S3, and the role ARNs are in GitHub.
 
@@ -180,7 +177,7 @@ Agent: `modules/network`
 - [x] Endpoint policies: S3 gateway allows own-account buckets and the ECR layer bucket. Interface endpoints allow only principals from this account. Check image pulls, logs, secrets and ECS Exec in PR 4.
 - [x] VPC flow logs (all traffic) to CloudWatch Logs, 30-day retention, delivery role under `/pack-draft/` with the boundary.
 - [x] Default security group has no rules. Public subnets do not auto-assign public IPs.
-- [x] `deployer/development` change first: the Terraform role needs `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, and `iam:PassRole` to `vpc-flow-logs.amazonaws.com`. Run `pnpm infra:deployer:apply` locally before CI applies the environment.
+- [x] `deployer/development` change first: the deployer role needs `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, and `iam:PassRole` to `vpc-flow-logs.amazonaws.com`. Run `pnpm infra:deployer:apply` locally before CI applies the environment.
 - [x] Outputs: VPC ID and CIDR, subnet IDs per tier, endpoint security group ID.
 
 Agent: `modules/database`
@@ -250,7 +247,7 @@ Agent: `modules/ecs`
 - [x] IAM roles, all with path `/pack-draft/` and the boundary attached:
   - [x] Task execution role: `AmazonECSTaskExecutionRolePolicy` plus `GetSecretValue` on the database secret. Trust with `aws:SourceAccount` and a cluster-scoped `aws:SourceArn`.
   - [x] Task role: `ssmmessages` actions for ECS Exec only.
-  - [x] No separate app deploy role. `deploy-api.yml` assumes the `gha-terraform` role from `deployer/`, which already has `ecr:*`, `ecs:*` and `iam:PassRole` to `ecs-tasks.amazonaws.com` for `/pack-draft/` roles.
+  - [x] No separate app deploy role. `deploy-api.yml` assumes the `gha-deployer` role from `deployer/`, which already has `ecr:*`, `ecs:*` and `iam:PassRole` to `ecs-tasks.amazonaws.com` for `/pack-draft/` roles.
 - [x] Task definition: `awsvpc`, Fargate, ARM64 on Linux, 0.5 vCPU, 1 GB. Container `api`, port 3000, `awslogs` driver, `NODE_ENV=production`. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` as env vars. `DB_PASSWORD` from `<secret-arn>:password::`. Initial image is `<ecr-url>:bootstrap` (never pulled while desired count is 0).
 - [x] ECS service: `desired_count = var.api_desired_count`, private subnets, no public IP, ECS Exec on, circuit breaker with rollback, health-check grace period, 100% minimum healthy, 200% maximum, `lifecycle { ignore_changes = [task_definition] }`.
 - [x] Application Auto Scaling: only when `api_desired_count > 0`; min/max from vars (dev defaults min 1, max 2), target 60% CPU.
@@ -337,27 +334,34 @@ Done when: the API image builds for arm64, the migrate lambda image builds, and 
 
 Branch: `feat/github-workflows`
 
-Agent: create `.github/workflows/`. All workflows set `permissions: id-token: write, contents: read`, pin third-party actions by commit SHA, and read role ARNs from repository variables.
+Agent: one workflow per environment, built from composite actions in `.github/actions/`. AWS jobs set `permissions: id-token: write, contents: read`, pin third-party actions by commit SHA, and read the role ARN from a repository variable. One deployer role per environment.
 
-- [ ] `ci.yml`: on pull request. Node and pnpm from `.nvmrc` and `package.json`, Postgres service container, `pnpm check`.
-- [ ] `infra-plan.yml`: on pull request touching `infrastructure/**`. Assume the plan role. `terraform fmt -check`, `validate`, `plan`. Write the plan to the job summary.
-- [ ] `infra-apply.yml`: on push to `main` for `infrastructure/**`, and manual dispatch. `development` Environment. Assume the Terraform role. Plan, then apply the saved plan (it waits for approval only if the Environment has required reviewers).
-- [ ] `infra-destroy.yml` (if kept): manual dispatch only, a typed confirmation input, the `development` Environment, the Terraform role. Runs the same steps as `destroy.sh`. Never touches bootstrap.
-- [ ] `deploy-api.yml`: on push to `main` for `apps/api/**`. `development` Environment. Assume the Terraform role (`AWS_ROLE_ARN_TERRAFORM`).
-  - [ ] Matrix over `apps/api/lambdas/*/Dockerfile`: build and push each arm64 image tagged with the git SHA; `update-function-code`; wait for `function-updated`.
-  - [ ] `aws lambda invoke` the `migrate` function; fail on `FunctionError`.
-  - [ ] Build and push the API arm64 image tagged with the git SHA.
-  - [ ] Render a new task definition from the family's latest revision with the new image.
-  - [ ] Update the service and wait for it to be stable.
-  - [ ] `concurrency` group per environment, no cancel in progress.
-- [ ] Add a `.github/PULL_REQUEST_TEMPLATE.md` only if you want one. The git workflow rule mentions it.
-- [ ] Add a short "CI/CD" section to the root `README.md`.
+Environment promotion: development on PR opened/updated; staging stub on PR merged to `main`; production stub on tagged release.
+
+- [x] `development.yml`: one job, `development` Environment, deployer role (`AWS_ROLE_ARN_DEPLOYER`). Steps in order:
+  - [x] `check`: format check, lint, type check, test, build (Postgres service container).
+  - [x] `terraform-plan`: `fmt -check`, `init`, `validate`, `plan`; plan written to the job summary.
+  - [x] `terraform-apply`: apply the saved plan.
+  - [x] `terraform-outputs`: read ECR, ECS, and lambda outputs (no sensitive outputs).
+  - [x] `push-images`: build and push the API image and every `apps/api/lambdas/*/Dockerfile` image (arm64, git SHA tag).
+  - [x] `deploy-lambdas`: `update-function-code`, wait for `function-updated`.
+  - [x] `deploy-ecs`: new task definition from the latest revision, update the service, wait for stable.
+  - [x] `invoke-lambda`: run `migrate` last; fail on `FunctionError`.
+  - [x] `concurrency` group `development`, no cancel in progress.
+- [x] `infra-destroy.yml`: manual dispatch only, a typed confirmation input, the `development` Environment, the deployer role. Same steps as `destroy.sh`. Never touches bootstrap.
+- [x] `staging.yml` stub: on PR merged into `main`.
+- [x] `production.yml` stub: on tagged GitHub Release published.
+- [x] Remove the plan role from the deployer root.
+- [x] Add a `.github/PULL_REQUEST_TEMPLATE.md`.
+- [x] Add a short "CI/CD" section to the root `README.md`.
 
 You:
 
-- [ ] Open a test PR touching `infrastructure/` and check `infra-plan` runs and assumes the plan role.
+- [ ] `pnpm infra:deployer:plan`, read it. It should destroy `*-gha-plan` and replace `*-gha-terraform` with `*-gha-deployer` (an IAM role name change replaces the role). Then `pnpm infra:deployer:apply`.
+- [ ] In GitHub, set `AWS_ROLE_ARN_DEPLOYER` from `terraform output deployer_role_arn`, and delete `AWS_ROLE_ARN_PLAN` and `AWS_ROLE_ARN_TERRAFORM`.
+- [ ] Open a test PR and check `development` runs and assumes the deployer role.
 
-Done when: all five workflows run, and `infra-plan` succeeds on a PR.
+Done when: `development` runs on a PR and the plan appears in the job summary.
 
 ---
 
@@ -384,7 +388,7 @@ Done when: all five workflows run, and `infra-plan` succeeds on a PR.
 
 - A new-account guardrail (SCP) blocks an OIDC provider or role creation. Checked in Phase 0.
 - Aurora PG 17.x does not scale to zero in `us-west-2`. Checked before PR 3.
-- The Terraform role policy is too tight or too loose. Tune it from the first plan and apply. Treat it as the most powerful identity in the account.
+- The deployer role policy is too tight or too loose. Tune it from the first plan and apply. Treat it as the most powerful identity in the account.
 - Task definition changes in Terraform (env vars, CPU) do not roll out on their own because of `ignore_changes`. The next `deploy-api` run picks them up.
 - Tasks have no outbound internet until `nat_mode` is set.
 - Pooled connections keep Aurora awake and raise cost. Keep the pool small with an idle timeout.

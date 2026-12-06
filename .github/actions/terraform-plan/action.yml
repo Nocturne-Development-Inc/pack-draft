@@ -1,0 +1,46 @@
+name: Terraform plan
+description: Install Terraform, check format, init, validate, and plan. Writes the plan to the job summary and saves it as tfplan.
+
+inputs:
+  working-directory:
+    description: Terraform root to plan.
+    required: true
+  terraform-version:
+    description: Terraform version.
+    default: 1.17.2
+
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_version: ${{ inputs.terraform-version }}
+        terraform_wrapper: false
+
+    - name: Format check
+      shell: bash
+      run: terraform fmt -check -recursive
+      working-directory: infrastructure
+
+    - name: Init
+      shell: bash
+      run: terraform init -input=false
+      working-directory: ${{ inputs.working-directory }}
+
+    - name: Validate
+      shell: bash
+      run: terraform validate
+      working-directory: ${{ inputs.working-directory }}
+
+    - name: Plan
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        terraform plan -input=false -no-color -out=tfplan
+        {
+          echo "## Terraform plan"
+          echo ""
+          echo '```'
+          terraform show -no-color tfplan
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"

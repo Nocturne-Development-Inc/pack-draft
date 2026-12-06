@@ -1,0 +1,83 @@
+name: Development
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: development
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_DIR: infrastructure/environments/development
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    environment: development
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pack
+          POSTGRES_PASSWORD: pack
+          POSTGRES_DB: pack_draft
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pack -d pack_draft"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/check
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOYER }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
+      - uses: ./.github/actions/terraform-apply
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
+      - id: terraform
+        uses: ./.github/actions/terraform-outputs
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
+      - uses: ./.github/actions/push-images
+        with:
+          tag: ${{ env.IMAGE_TAG }}
+          api-repository-url: ${{ steps.terraform.outputs.ecr-repository-url }}
+          lambda-repository-urls: ${{ steps.terraform.outputs.lambda-ecr-repository-urls }}
+
+      - uses: ./.github/actions/deploy-lambdas
+        with:
+          tag: ${{ env.IMAGE_TAG }}
+          lambda-repository-urls: ${{ steps.terraform.outputs.lambda-ecr-repository-urls }}
+          lambda-function-names: ${{ steps.terraform.outputs.lambda-function-names }}
+
+      - uses: ./.github/actions/deploy-ecs
+        with:
+          image: ${{ steps.terraform.outputs.ecr-repository-url }}:${{ env.IMAGE_TAG }}
+          cluster: ${{ steps.terraform.outputs.ecs-cluster-name }}
+          service: ${{ steps.terraform.outputs.ecs-service-name }}
+          task-family: ${{ steps.terraform.outputs.ecs-task-family }}
+
+      - name: Invoke migrate lambda
+        uses: ./.github/actions/invoke-lambda
+        with:
+          function-name: ${{ fromJSON(steps.terraform.outputs.lambda-function-names).migrate }}

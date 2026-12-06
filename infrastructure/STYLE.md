@@ -7,7 +7,7 @@ Rules for code under `infrastructure/`. Run `pnpm infra:fmt` before opening a PR
 | Path | Role |
 | --- | --- |
 | `bootstrap/<name>/` | Local-only foundations: state bucket for that AWS project |
-| `deployer/<name>/` | Local-only GitHub OIDC + elevated GHA terraform/plan roles for that project |
+| `deployer/<name>/` | Local-only GitHub OIDC + one elevated GHA deployer role for that project |
 | `environments/<name>/` | Root module for one AWS account / environment (CI may apply) |
 | `modules/<name>/` | Shared building blocks called from environments |
 | `scripts/` | Lint, format, validate, plan, apply |

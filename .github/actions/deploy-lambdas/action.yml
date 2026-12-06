@@ -1,0 +1,39 @@
+name: Deploy lambdas
+description: Point every apps/api/lambdas/* function at the image with the given tag and wait for the update to finish. Does not invoke any function.
+
+inputs:
+  tag:
+    description: Image tag (the git SHA).
+    required: true
+  lambda-repository-urls:
+    description: JSON object of lambda name to ECR repository URL.
+    required: true
+  lambda-function-names:
+    description: JSON object of lambda name to function name.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Update function code
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        LAMBDA_REPOSITORY_URLS: ${{ inputs.lambda-repository-urls }}
+        LAMBDA_FUNCTION_NAMES: ${{ inputs.lambda-function-names }}
+      run: |
+        set -euo pipefail
+        for dockerfile in apps/api/lambdas/*/Dockerfile; do
+          name="$(basename "$(dirname "${dockerfile}")")"
+          function_name="$(jq -r --arg n "${name}" '.[$n] // empty' <<<"${LAMBDA_FUNCTION_NAMES}")"
+          url="$(jq -r --arg n "${name}" '.[$n] // empty' <<<"${LAMBDA_REPOSITORY_URLS}")"
+          if [[ -z "${function_name}" ]]; then
+            echo "Lambda '${name}' does not exist yet. Set lambda_image_tags in Terraform and apply first." >&2
+            exit 1
+          fi
+          echo "==> update-function-code ${function_name}"
+          aws lambda update-function-code \
+            --function-name "${function_name}" \
+            --image-uri "${url}:${TAG}" >/dev/null
+          aws lambda wait function-updated --function-name "${function_name}"
+        done

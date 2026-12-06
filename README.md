@@ -151,6 +151,20 @@ Local Postgres defaults: `postgresql://pack:pack@localhost:5432/pack_draft` (see
 
 Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
+## CI/CD
+
+| Environment | Trigger                         | Workflow                |
+| ----------- | ------------------------------- | ----------------------- |
+| development | Pull request opened or updated  | `development.yml`       |
+| staging     | PR merged into `main`           | `staging.yml` (stub)    |
+| production  | Tagged GitHub Release published | `production.yml` (stub) |
+
+`development.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan and apply; push the API and lambda images to ECR; update the lambdas; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
+
+`infra-destroy.yml` is manual (`workflow_dispatch`) with a typed `development` confirmation.
+
+AWS steps use the `development` Environment and the repository variables `AWS_REGION` and `AWS_ROLE_ARN_DEPLOYER`. There is one deployer role per environment. Bootstrap and deployer stay local-only. Setup details: [infrastructure/README.md](infrastructure/README.md).
+
 ## Conventions
 
 - Package names use the `@pack-draft/` scope.

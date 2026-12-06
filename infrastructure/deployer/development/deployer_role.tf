@@ -1,7 +1,7 @@
 # shortcut: actions are broad within the services we use; tighten after the first
 # environments/development plan/apply errors, when to upgrade: after a clean apply
 # todo reduce roles
-data "aws_iam_policy_document" "terraform_assume" {
+data "aws_iam_policy_document" "deployer_assume" {
   statement {
     effect  = "Allow"
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -25,7 +25,7 @@ data "aws_iam_policy_document" "terraform_assume" {
   }
 }
 
-data "aws_iam_policy_document" "terraform_permissions" {
+data "aws_iam_policy_document" "deployer_permissions" {
   statement {
     sid    = "Networking"
     effect = "Allow"
@@ -417,27 +417,36 @@ data "aws_iam_policy_document" "terraform_permissions" {
       "iam:UntagOpenIDConnectProvider",
     ]
     resources = [
-      aws_iam_role.terraform.arn,
-      aws_iam_role.plan.arn,
+      aws_iam_role.deployer.arn,
       aws_iam_policy.permissions_boundary.arn,
       aws_iam_openid_connect_provider.github.arn,
     ]
   }
 }
 
-resource "aws_iam_role" "terraform" {
-  name                 = "${local.name_prefix}-gha-terraform"
+moved {
+  from = aws_iam_role.terraform
+  to   = aws_iam_role.deployer
+}
+
+moved {
+  from = aws_iam_role_policy.terraform
+  to   = aws_iam_role_policy.deployer
+}
+
+resource "aws_iam_role" "deployer" {
+  name                 = "${local.name_prefix}-gha-deployer"
   path                 = "/pack-draft/"
-  assume_role_policy   = data.aws_iam_policy_document.terraform_assume.json
+  assume_role_policy   = data.aws_iam_policy_document.deployer_assume.json
   max_session_duration = 3600
 
   tags = {
-    Name = "${local.name_prefix}-gha-terraform"
+    Name = "${local.name_prefix}-gha-deployer"
   }
 }
 
-resource "aws_iam_role_policy" "terraform" {
-  name   = "${local.name_prefix}-gha-terraform"
-  role   = aws_iam_role.terraform.id
-  policy = data.aws_iam_policy_document.terraform_permissions.json
+resource "aws_iam_role_policy" "deployer" {
+  name   = "${local.name_prefix}-gha-deployer"
+  role   = aws_iam_role.deployer.id
+  policy = data.aws_iam_policy_document.deployer_permissions.json
 }
