@@ -9,6 +9,7 @@ module "database" {
   min_acu             = var.db_min_acu
   max_acu             = var.db_max_acu
   allowed_security_groups = {
-    api = aws_security_group.api_task.id
+    api    = aws_security_group.api_task.id
+    lambda = aws_security_group.lambda.id
   }
 }

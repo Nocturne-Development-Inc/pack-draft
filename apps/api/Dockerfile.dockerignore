@@ -1,0 +1,16 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/api/package.json
+!apps/api/src
+!apps/api/tsconfig.json
+!apps/api/tsconfig.build.json
+!apps/api/certs
+!apps/mobile/package.json
+apps/api/src/**/*.test.ts
+apps/api/dist
+apps/api/dist-lambdas
+apps/api/node_modules
+node_modules

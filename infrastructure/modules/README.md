@@ -8,6 +8,7 @@ Shared modules for development, staging, and production:
 | `database` | Aurora PostgreSQL, subnet group, parameter group                                                |
 | `ecr`      | ECR repository and lifecycle policy                                                             |
 | `ecs`      | ECS cluster, ALB and access-log bucket, task/service, task and execution IAM roles, autoscaling |
+| `lambda`   | One container-image Lambda (VPC, execution role, log group). Code comes from an ECR repo you pass in. |
 
 Add a module when two environments need the same resource shape. Keep environment-specific values in `environments/<name>/`. Security groups that would create a module cycle (ALB, API task) live in the environment root.
 

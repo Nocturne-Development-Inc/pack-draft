@@ -83,6 +83,24 @@ data "aws_iam_policy_document" "terraform_permissions" {
   }
 
   statement {
+    sid    = "Lambda"
+    effect = "Allow"
+    actions = [
+      "lambda:*",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${var.aws_account_id}:function:pack-draft-${var.environment}-*",
+    ]
+  }
+
+  statement {
+    sid       = "LambdaList"
+    effect    = "Allow"
+    actions   = ["lambda:ListFunctions", "lambda:GetAccountSettings"]
+    resources = ["*"]
+  }
+
+  statement {
     sid       = "ApplicationAutoScaling"
     effect    = "Allow"
     actions   = ["application-autoscaling:*"]
@@ -331,7 +349,7 @@ data "aws_iam_policy_document" "terraform_permissions" {
   }
 
   statement {
-    sid     = "PassRoleToEcsTasksAndFlowLogs"
+    sid     = "PassRoleToEcsTasksLambdaAndFlowLogs"
     effect  = "Allow"
     actions = ["iam:PassRole"]
     resources = [
@@ -343,6 +361,7 @@ data "aws_iam_policy_document" "terraform_permissions" {
       variable = "iam:PassedToService"
       values = [
         "ecs-tasks.amazonaws.com",
+        "lambda.amazonaws.com",
         "vpc-flow-logs.amazonaws.com",
       ]
     }
@@ -362,6 +381,7 @@ data "aws_iam_policy_document" "terraform_permissions" {
         "elasticloadbalancing.amazonaws.com",
         "rds.amazonaws.com",
         "application-autoscaling.amazonaws.com",
+        "lambda.amazonaws.com",
       ]
     }
   }

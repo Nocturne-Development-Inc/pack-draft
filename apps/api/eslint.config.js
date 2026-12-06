@@ -8,6 +8,6 @@ export default defineConfig(
   tseslint.configs.recommended,
   eslintConfigPrettier,
   {
-    ignores: ["dist/**", "drizzle/**", "coverage/**"],
+    ignores: ["dist/**", "dist-lambdas/**", "drizzle/**", "coverage/**"],
   },
 );

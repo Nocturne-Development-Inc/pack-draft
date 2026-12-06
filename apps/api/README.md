@@ -69,11 +69,53 @@ Dev server: [http://localhost:3000/health](http://localhost:3000/health) (port o
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `3000` | Listen port |
 | `LOG_LEVEL` | `info` | Fastify logger level |
-| `DATABASE_URL` | local default below; **required in production** | Postgres connection string |
+| `DATABASE_URL` | local default below | Full Postgres URL. Wins over `DB_*` when set. |
+| `DB_HOST` | — | Used with the other `DB_*` vars when `DATABASE_URL` is unset |
+| `DB_PORT` | — | Database port |
+| `DB_NAME` | — | Database name |
+| `DB_USER` | — | Database user |
+| `DB_PASSWORD` | — | Database password (URL-encoded when building the URL) |
+| `DB_SECRET_ARN` | — | Migrate lambda only: Secrets Manager ARN when `DB_PASSWORD` is unset |
+| `DB_SSL_CA_FILE` | — | Path to the RDS CA PEM. Required when `NODE_ENV=production` |
 
-In `development` and `test`, a missing `DATABASE_URL` defaults to `postgresql://pack:pack@localhost:5432/pack_draft`. In `production`, a missing value fails at startup. Drizzle Kit always requires `DATABASE_URL` (use `.env`). See `src/env.ts`.
+In `development` and `test`, a missing `DATABASE_URL` and missing `DB_*` set defaults to `postgresql://pack:pack@localhost:5432/pack_draft`. In `production`, set `DATABASE_URL` or all of `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`. ECS injects the `DB_*` vars (password from Secrets Manager). The migrate lambda injects `DB_SECRET_ARN` and fetches the password at runtime. Drizzle Kit always wants `DATABASE_URL` (use `.env`). See `src/env.ts`.
 
-`GET /health` is a process liveness check (`status` + `uptime`) and does not query Postgres. The pool is created in `buildApp` and closed on Fastify `onClose` (SIGINT/SIGTERM); the first DB-backed route will use it.
+`GET /health` is a process liveness check (`status` + `uptime`) and does not query Postgres, so a paused Aurora does not fail the ALB check. The pool is created in `buildApp` and closed on Fastify `onClose` (SIGINT/SIGTERM).
+
+Production pool settings (see `src/db/index.ts`): `max` 5, `connectionTimeoutMillis` 30s (Aurora resume), `idleTimeoutMillis` 10s (so Aurora can pause). TLS is on in production and uses the Amazon RDS CA at `certs/rds-global-bundle.pem`.
+
+## Containers
+
+Build both images from the **repo root**.
+
+API (ECS):
+
+```sh
+docker build --platform linux/arm64 -f apps/api/Dockerfile -t pack-draft-api .
+```
+
+Migrate lambda:
+
+```sh
+docker buildx build --platform linux/arm64 --provenance=false \
+  -f apps/api/lambdas/migrate/Dockerfile -t pack-draft-migrate .
+```
+
+The API image runs as uid `1000` and does not include `drizzle/` or `lambdas/`. The migrate image is based on `public.ecr.aws/lambda/nodejs:24` and includes the handler, shared helpers, and `drizzle/`.
+
+## Lambdas
+
+Each lambda lives under `lambdas/<name>/` with its own `Dockerfile`. The folder name is the lambda name (ECR `pack-draft-<env>-<name>`, function `pack-draft-<env>-<name>`). Shared helpers live in `lambdas/shared/` (no Dockerfile; CI matrices that look for `lambdas/*/Dockerfile` skip it).
+
+### Shared secrets helper
+
+`lambdas/shared/secrets.ts` reads Secrets Manager with a process-local TTL cache (default 5 minutes). It caches the in-flight promise so concurrent cold starts share one request. Failed reads are not cached. There is no forced refresh after rotation inside the TTL; that is enough for short-lived functions like migrate.
+
+### Adding a lambda
+
+1. Add `lambdas/<name>/handler.ts` and `Dockerfile`.
+2. Add an entry to `local.lambdas` in `infrastructure/environments/<env>/lambdas.tf`.
+3. After the first image push, set `lambda_image_tags = { "<name>" = "<sha>" }` and apply so Terraform can create the function.
 
 ## Database schema and migrations
 
@@ -90,12 +132,15 @@ Workflow (same commands on macOS and Windows):
 
    From the repo root: `pnpm db:generate -- --name=create_users`.
 3. Review and commit the new files under `drizzle/`.
-4. Apply: `pnpm db:migrate`.
+4. Apply locally: `pnpm db:migrate` (Drizzle Kit).
+
+In AWS, the migrate lambda applies the same SQL under `drizzle/` (no `drizzle-kit` in the image). Locally you can also run the production runner after `pnpm build`: `pnpm db:migrate:prod`.
 
 | Script | Purpose |
 | --- | --- |
 | `db:generate -- --name=<slug>` | Diff schema → named SQL migration in `drizzle/` |
-| `db:migrate` | Apply pending migrations to `DATABASE_URL` |
+| `db:migrate` | Apply pending migrations with Drizzle Kit |
+| `db:migrate:prod` | Apply pending migrations with `node dist/migrate.js` |
 | `db:studio` | Open Drizzle Studio against the local DB |
 
 Do not use `drizzle-kit push` for shared or deployed databases; keep migrations as the source of applied schema.
@@ -112,7 +157,8 @@ Run from `apps/api` or with `pnpm --filter @pack-draft/api <script>` from the ro
 | `typecheck` | `tsc --noEmit` |
 | `test` | Vitest (`fastify.inject()` in tests — no network bind) |
 | `db:generate` | Generate Drizzle migrations (pass `-- --name=<slug>`) |
-| `db:migrate` | Apply Drizzle migrations |
+| `db:migrate` | Apply Drizzle migrations (Kit) |
+| `db:migrate:prod` | Apply migrations without Kit |
 | `db:studio` | Drizzle Studio |
 
 ## Project layout
@@ -122,10 +168,17 @@ src/
   server.ts       Entry: load env, listen, graceful shutdown
   app.ts          Fastify instance, Zod compiler, route registration
   env.ts          Zod-validated environment
+  migrate.ts      CLI entry for db:migrate:prod
   db/
     index.ts      Drizzle client + pg Pool factory
+    migrate.ts    Shared migrate runner
     schema/       Table definitions (source of truth for migrations)
   routes/         Route plugins (one file per area)
+lambdas/
+  shared/         Helpers shared by every lambda
+  migrate/        Migrate lambda handler + Dockerfile
+  tsconfig.build.json
+certs/            RDS CA bundle for production TLS
 drizzle/          Generated SQL migrations (commit these)
 drizzle.config.ts Drizzle Kit config
 ```
