@@ -33,7 +33,7 @@ data "aws_iam_policy_document" "deployer_permissions" {
       "ec2:*Vpc*",
       "ec2:*Subnet*",
       "ec2:*SecurityGroup*",
-      "ec2:*RouteTable*",
+      "ec2:*Route*",
       "ec2:*InternetGateway*",
       "ec2:*NatGateway*",
       "ec2:*Address*",
@@ -122,6 +122,12 @@ data "aws_iam_policy_document" "deployer_permissions" {
   }
 
   statement {
+    sid       = "Kms"
+    actions   = ["kms:*"]
+    resources = ["*"]
+  }
+
+  statement {
     sid       = "SecretsManager"
     effect    = "Allow"
     actions   = ["secretsmanager:*"]
@@ -199,6 +205,8 @@ data "aws_iam_policy_document" "deployer_permissions" {
       "s3:PutBucketOwnershipControls",
       "s3:GetBucketLogging",
       "s3:PutBucketLogging",
+      "s3:GetAccelerateConfiguration",
+      "s3:PutAccelerateConfiguration",
     ]
     not_resources = [
       local.state_bucket_arn,
