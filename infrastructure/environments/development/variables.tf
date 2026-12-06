@@ -78,3 +78,69 @@ variable "db_max_acu" {
   default     = 1
 }
 
+variable "api_desired_count" {
+  description = "Desired number of API ECS tasks. Keep 0 until a real image exists."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.api_desired_count >= 0
+    error_message = "api_desired_count must be >= 0."
+  }
+}
+
+variable "api_min_capacity" {
+  description = "Application Auto Scaling minimum when api_desired_count > 0."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.api_min_capacity >= 0
+    error_message = "api_min_capacity must be >= 0."
+  }
+}
+
+variable "api_max_capacity" {
+  description = "Application Auto Scaling maximum when api_desired_count > 0."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.api_max_capacity >= 1
+    error_message = "api_max_capacity must be >= 1."
+  }
+
+  validation {
+    condition     = var.api_max_capacity >= var.api_min_capacity
+    error_message = "api_max_capacity must be >= api_min_capacity."
+  }
+}
+
+variable "enable_execute_command" {
+  description = "Allow ECS Exec (shell into running API tasks). Makes the container root filesystem writable. Keep false outside development."
+  type        = bool
+  default     = false
+}
+
+variable "container_insights" {
+  description = "ECS Container Insights: disabled, enabled, or enhanced. Collects per-cluster, service, and task CPU, memory, network, and storage metrics in CloudWatch. Billed as custom metrics and log ingestion, so disabled saves cost in development."
+  type        = string
+  default     = "enabled"
+
+  validation {
+    condition     = contains(["disabled", "enabled", "enhanced"], var.container_insights)
+    error_message = "container_insights must be disabled, enabled, or enhanced."
+  }
+}
+
+variable "log_retention_days" {
+  description = "Days to keep API container logs in CloudWatch. Use a short value in development and a longer one in production."
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365], var.log_retention_days)
+    error_message = "log_retention_days must be a retention value CloudWatch Logs accepts."
+  }
+}
+

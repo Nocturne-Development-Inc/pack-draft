@@ -8,6 +8,7 @@ module "database" {
   protect_resources   = var.protect_resources
   min_acu             = var.db_min_acu
   max_acu             = var.db_max_acu
-  # shortcut: empty until task SG exists, wire in PR 4 (app module)
-  allowed_security_groups = {}
+  allowed_security_groups = {
+    api = aws_security_group.api_task.id
+  }
 }

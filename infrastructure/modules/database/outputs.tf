@@ -13,10 +13,14 @@ output "database_name" {
   value       = aws_rds_cluster.main.database_name
 }
 
+output "master_username" {
+  description = "Master username for the cluster (DB_USER)."
+  value       = aws_rds_cluster.main.master_username
+}
+
 output "master_user_secret_arn" {
   description = "Secrets Manager ARN for the managed master password."
   value       = aws_rds_cluster.main.master_user_secret[0].secret_arn
-  sensitive   = true
 }
 
 output "cluster_resource_id" {

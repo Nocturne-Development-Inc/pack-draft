@@ -370,6 +370,6 @@ Project:
 
 The first environment is **development**, not staging. Staging and production follow later, each in its own AWS account.
 
-For development we use a **standard ECS service** on Fargate ARM64 behind our own ALB. **No Express Mode.** Tasks run in **private subnets** with VPC endpoints and no NAT by default (`nat_mode = "none"`). Development runs **2 tasks** (0.5 vCPU, 1 GB each; autoscaling 2 to 4).
+For development we use a **standard ECS service** on Fargate ARM64 behind our own ALB. **No Express Mode.** Tasks run in **private subnets** with VPC endpoints and no NAT by default (`nat_mode = "none"`). Capacity is configurable (`api_desired_count`, `api_min_capacity`, `api_max_capacity`); development defaults to desired 0 until the first image exists, then min 1 / max 2 (0.5 vCPU, 1 GB each).
 
 **GitHub Actions with OIDC** replaces CircleCI for plans, applies, deploys, and tests for now. See [development API infrastructure](../development_api_infrastructure.md).

@@ -14,7 +14,7 @@ locals {
 
 resource "aws_security_group" "endpoints" {
   name_prefix = "${local.name_prefix}-vpc-endpoints-"
-  description = "HTTPS to interface VPC endpoints from the private subnets."
+  description = "HTTPS to interface VPC endpoints from allowed security groups."
   vpc_id      = aws_vpc.main.id
 
   tags = {
@@ -24,17 +24,6 @@ resource "aws_security_group" "endpoints" {
   lifecycle {
     create_before_destroy = true
   }
-}
-
-resource "aws_vpc_security_group_ingress_rule" "endpoints_https" {
-  for_each = aws_subnet.private
-
-  security_group_id = aws_security_group.endpoints.id
-  description       = "HTTPS from private subnet ${each.key}"
-  cidr_ipv4         = each.value.cidr_block
-  from_port         = 443
-  to_port           = 443
-  ip_protocol       = "tcp"
 }
 
 data "aws_iam_policy_document" "s3_endpoint" {
