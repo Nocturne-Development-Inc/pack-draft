@@ -8,12 +8,7 @@ output "permissions_boundary_arn" {
   value       = aws_iam_policy.permissions_boundary.arn
 }
 
-output "terraform_role_arn" {
-  description = "GitHub Actions role for terraform plan/apply (Environment development)."
-  value       = aws_iam_role.terraform.arn
-}
-
-output "plan_role_arn" {
-  description = "GitHub Actions role for pull_request terraform plan."
-  value       = aws_iam_role.plan.arn
+output "deployer_role_arn" {
+  description = "GitHub Actions deployer role: terraform plan/apply and app deploys (Environment development)."
+  value       = aws_iam_role.deployer.arn
 }

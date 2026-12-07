@@ -2,6 +2,10 @@ packages:
   - apps/*
   - packages/*
 
+# Required for `pnpm deploy` on pnpm 10+ (Docker image builds).
+# Hard-links workspace packages into dependents instead of symlinking them.
+injectWorkspacePackages: true
+
 # Versions shared by more than one workspace package.
 catalog:
   typescript: ~6.0.3

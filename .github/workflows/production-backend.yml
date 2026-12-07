@@ -1,0 +1,14 @@
+name: Production Backend
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  stub:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Production deploy is not implemented yet."

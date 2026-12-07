@@ -35,6 +35,31 @@ variable "github_repository" {
   description = "GitHub repository (owner/name) allowed to assume the OIDC roles."
   type        = string
   default     = "Nocturne-Development-Inc/pack-draft"
+
+  validation {
+    condition     = can(regex("^[^/]+/[^/]+$", var.github_repository))
+    error_message = "github_repository must be owner/name (no @IDs; use github_owner_id and github_repository_id)."
+  }
+}
+
+variable "github_owner_id" {
+  description = "GitHub numeric owner (org/user) ID for immutable OIDC sub claims (repos created after 2026-07-15)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "github_owner_id must be a numeric GitHub owner ID."
+  }
+}
+
+variable "github_repository_id" {
+  description = "GitHub numeric repository ID for immutable OIDC sub claims (repos created after 2026-07-15)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "github_repository_id must be a numeric GitHub repository ID."
+  }
 }
 
 variable "state_bucket_name" {

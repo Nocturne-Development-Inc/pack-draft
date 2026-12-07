@@ -1,0 +1,42 @@
+name: Terraform outputs
+description: Read the Terraform outputs the deploy steps need. Sensitive outputs are not read.
+
+inputs:
+  working-directory:
+    description: Terraform root to read outputs from.
+    required: true
+
+outputs:
+  ecr-repository-url:
+    description: ECR repository URL for the API image.
+    value: ${{ steps.read.outputs.ecr_repository_url }}
+  ecs-cluster-name:
+    description: ECS cluster name.
+    value: ${{ steps.read.outputs.ecs_cluster_name }}
+  ecs-service-name:
+    description: ECS service name.
+    value: ${{ steps.read.outputs.ecs_service_name }}
+  ecs-task-family:
+    description: ECS task definition family.
+    value: ${{ steps.read.outputs.ecs_task_family }}
+  lambda-ecr-repository-urls:
+    description: JSON object of lambda name to ECR repository URL.
+    value: ${{ steps.read.outputs.lambda_ecr_repository_urls }}
+  lambda-function-names:
+    description: JSON object of lambda name to function name (only functions Terraform has created).
+    value: ${{ steps.read.outputs.lambda_function_names }}
+
+runs:
+  using: composite
+  steps:
+    - id: read
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        for name in ecr_repository_url ecs_cluster_name ecs_service_name ecs_task_family; do
+          echo "${name}=$(terraform output -raw "${name}")" >> "$GITHUB_OUTPUT"
+        done
+        for name in lambda_ecr_repository_urls lambda_function_names; do
+          echo "${name}=$(terraform output -json "${name}" | jq -c .)" >> "$GITHUB_OUTPUT"
+        done

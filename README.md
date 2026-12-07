@@ -151,6 +151,22 @@ Local Postgres defaults: `postgresql://pack:pack@localhost:5432/pack_draft` (see
 
 Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
+## CI/CD
+
+| Environment | Trigger                         | Workflow                        |
+| ----------- | ------------------------------- | ------------------------------- |
+| development | Pull request opened or updated  | `development-backend.yml`       |
+| staging     | PR merged into `main`           | `staging-backend.yml` (stub)    |
+| production  | Tagged GitHub Release published | `production-backend.yml` (stub) |
+
+Backend workflows run only when `apps/api/**`, `infrastructure/**`, the matching workflow file, or `.github/actions/**` change (`workflow_dispatch` still runs on demand). Mobile-only and docs-only PRs skip them.
+
+`development-backend.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan/apply (existing lambdas only); push API and lambda images to ECR; Terraform plan/apply again (create any new lambdas now that images exist); update lambda code; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
+
+`infra-destroy.yml` is manual (`workflow_dispatch`) with a typed `development` confirmation.
+
+AWS steps use the `development` Environment and the repository variables `AWS_REGION` and `AWS_ROLE_ARN_DEPLOYER`. Do not add required reviewers or a wait timer on that Environment — PR deploys must run without an approval gate. There is one deployer role per environment. Bootstrap and deployer stay local-only. Setup details: [infrastructure/README.md](infrastructure/README.md).
+
 ## Conventions
 
 - Package names use the `@pack-draft/` scope.

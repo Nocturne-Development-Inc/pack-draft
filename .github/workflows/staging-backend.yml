@@ -1,0 +1,21 @@
+name: Staging Backend
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'infrastructure/**'
+      - '.github/workflows/staging-backend.yml'
+      - '.github/actions/**'
+
+permissions:
+  contents: read
+
+jobs:
+  stub:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Staging deploy is not implemented yet."

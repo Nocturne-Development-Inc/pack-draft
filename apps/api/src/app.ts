@@ -8,6 +8,7 @@ import type { Pool } from "pg";
 import { createDb, type Db } from "./db/index.js";
 import type { Env } from "./env.js";
 import { healthRoutes } from "./routes/health.js";
+import { userRoutes } from "./routes/users.js";
 
 export type AppDeps = {
   db?: Db;
@@ -35,6 +36,7 @@ export async function buildApp(
   });
 
   await app.register(healthRoutes);
+  await app.register(userRoutes);
 
   return app;
 }

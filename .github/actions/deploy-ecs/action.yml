@@ -1,0 +1,54 @@
+name: Deploy ECS
+description: Register a task definition from the family's latest revision with the new API image, update the service, and wait for it to be stable.
+
+inputs:
+  image:
+    description: Full API image URI, including the tag.
+    required: true
+  cluster:
+    description: ECS cluster name.
+    required: true
+  service:
+    description: ECS service name.
+    required: true
+  task-family:
+    description: ECS task definition family.
+    required: true
+  container-name:
+    description: Container in the task definition that runs the API image.
+    default: api
+
+runs:
+  using: composite
+  steps:
+    - name: Roll out the new image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        CLUSTER: ${{ inputs.cluster }}
+        SERVICE: ${{ inputs.service }}
+        TASK_FAMILY: ${{ inputs.task-family }}
+        CONTAINER_NAME: ${{ inputs.container-name }}
+      run: |
+        set -euo pipefail
+        aws ecs describe-task-definition \
+          --task-definition "${TASK_FAMILY}" \
+          --query taskDefinition > "${RUNNER_TEMP}/task-definition.json"
+
+        jq --arg image "${IMAGE}" --arg name "${CONTAINER_NAME}" '
+          .containerDefinitions |= map(if .name == $name then .image = $image else . end)
+          | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                .compatibilities, .registeredAt, .registeredBy)
+        ' "${RUNNER_TEMP}/task-definition.json" > "${RUNNER_TEMP}/new-task-definition.json"
+
+        new_arn="$(aws ecs register-task-definition \
+          --cli-input-json "file://${RUNNER_TEMP}/new-task-definition.json" \
+          --query taskDefinition.taskDefinitionArn \
+          --output text)"
+        echo "Registered ${new_arn}"
+
+        aws ecs update-service \
+          --cluster "${CLUSTER}" \
+          --service "${SERVICE}" \
+          --task-definition "${new_arn}" >/dev/null
+        aws ecs wait services-stable --cluster "${CLUSTER}" --services "${SERVICE}"

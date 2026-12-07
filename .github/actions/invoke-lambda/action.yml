@@ -1,0 +1,31 @@
+name: Invoke lambda
+description: Invoke a lambda function and fail if it reports a FunctionError.
+
+inputs:
+  function-name:
+    description: Lambda function name.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Invoke
+      shell: bash
+      env:
+        FUNCTION_NAME: ${{ inputs.function-name }}
+      run: |
+        set -euo pipefail
+        output="${RUNNER_TEMP}/invoke-output.json"
+        function_error="$(aws lambda invoke \
+          --function-name "${FUNCTION_NAME}" \
+          --payload '{}' \
+          --cli-binary-format raw-in-base64-out \
+          --query FunctionError \
+          --output text \
+          "${output}")"
+        cat "${output}"
+        echo
+        if [[ "${function_error}" != "None" ]]; then
+          echo "${FUNCTION_NAME} returned FunctionError=${function_error}" >&2
+          exit 1
+        fi

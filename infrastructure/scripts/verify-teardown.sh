@@ -28,8 +28,7 @@ is_allowed_leftover() {
   local arn="$1"
   case "${arn}" in
     "arn:aws:s3:::${PREFIX}-terraform-state-"*) return 0 ;;
-    *":role/pack-draft/${PREFIX}-gha-terraform"|*":role/${PREFIX}-gha-terraform") return 0 ;;
-    *":role/pack-draft/${PREFIX}-gha-plan"|*":role/${PREFIX}-gha-plan") return 0 ;;
+    *":role/pack-draft/${PREFIX}-gha-deployer"|*":role/${PREFIX}-gha-deployer") return 0 ;;
     *":policy/pack-draft/${PREFIX}-permissions-boundary"|*":policy/${PREFIX}-permissions-boundary") return 0 ;;
     *":oidc-provider/token.actions.githubusercontent.com") return 0 ;;
   esac

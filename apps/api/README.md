@@ -115,7 +115,7 @@ Each lambda lives under `lambdas/<name>/` with its own `Dockerfile`. The folder 
 
 1. Add `lambdas/<name>/handler.ts` and `Dockerfile`.
 2. Add an entry to `local.lambdas` in `infrastructure/environments/<env>/lambdas.tf`.
-3. After the first image push, set `lambda_image_tags = { "<name>" = "<sha>" }` and apply so Terraform can create the function.
+3. CI applies twice: once with tags for functions already in state, then push images, then apply with tags for every `lambdas/*/Dockerfile` so Terraform can create new functions.
 
 ## Database schema and migrations
 

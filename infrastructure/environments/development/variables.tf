@@ -145,7 +145,7 @@ variable "log_retention_days" {
 }
 
 variable "lambda_image_tags" {
-  description = "Map of lambda name to ECR image tag. Empty until CI has pushed the first image for that lambda. Example: { migrate = \"abc1234\" }."
+  description = "Map of lambda name to ECR image tag. Functions are created only for keys present here. CI sets this via TF_VAR after images are pushed; image_uri is ignored after create."
   type        = map(string)
   default     = {}
 }

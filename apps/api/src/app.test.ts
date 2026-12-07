@@ -11,13 +11,21 @@ function stubPool(): Pool {
   } as unknown as Pool;
 }
 
+function stubDb(rows: unknown[] = []): Db {
+  return {
+    select: () => ({
+      from: async () => rows,
+    }),
+  } as unknown as Db;
+}
+
 describe("GET /health", () => {
   let app: App;
 
   beforeAll(async () => {
     app = await buildApp(
       { LOG_LEVEL: "silent", DATABASE_URL: DEFAULT_DATABASE_URL, NODE_ENV: "test" },
-      { db: {} as Db, pool: stubPool() },
+      { db: stubDb(), pool: stubPool() },
     );
   });
   afterAll(async () => {
@@ -28,6 +36,26 @@ describe("GET /health", () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ status: "ok" });
+  });
+});
+
+describe("GET /users", () => {
+  let app: App;
+
+  beforeAll(async () => {
+    app = await buildApp(
+      { LOG_LEVEL: "silent", DATABASE_URL: DEFAULT_DATABASE_URL, NODE_ENV: "test" },
+      { db: stubDb(), pool: stubPool() },
+    );
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("returns an empty list", async () => {
+    const res = await app.inject({ method: "GET", url: "/users" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual([]);
   });
 });
 

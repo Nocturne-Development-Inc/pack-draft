@@ -1,0 +1,15 @@
+name: Terraform apply
+description: Apply the tfplan saved by the terraform-plan action.
+
+inputs:
+  working-directory:
+    description: Terraform root that holds tfplan.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Apply
+      shell: bash
+      run: terraform apply -input=false tfplan
+      working-directory: ${{ inputs.working-directory }}

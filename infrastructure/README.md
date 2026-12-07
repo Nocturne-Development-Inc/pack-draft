@@ -15,13 +15,13 @@ infrastructure/
 
 Apply `bootstrap/<env>/` and `deployer/<env>/` **only with your local AWS profile**. Never from GitHub Actions. CI later applies `environments/<env>/` only. `TF_ENV` selects the env folder for all three.
 
-| Root                  | Owns                                                                        |
-| --------------------- | --------------------------------------------------------------------------- |
-| `bootstrap/<env>/`    | State bucket for that AWS project                                           |
-| `deployer/<env>/`     | GitHub OIDC provider, permissions boundary, `*-gha-terraform`, `*-gha-plan` |
-| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app                  |
+| Root                  | Owns                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| `bootstrap/<env>/`    | State bucket for that AWS project                                       |
+| `deployer/<env>/`     | GitHub OIDC provider, permissions boundary, `*-gha-deployer` (one role) |
+| `environments/<env>/` | ACM certificate, monthly budget, plus network/database/app              |
 
-The GHA terraform role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state keys, and denied mutating deployer IAM anchors.
+The GHA deployer role can only use state under `development/*`. It is denied `bootstrap/*` and `deployer/*` state keys, and denied mutating deployer IAM anchors.
 
 ## Prerequisites
 
@@ -88,7 +88,7 @@ AWS_REGION=us-west-2
 AWS_PROFILE=development-pack-draft
 ```
 
-Fill in `infrastructure/bootstrap/development/terraform.tfvars` (`aws_account_id`), `infrastructure/deployer/development/terraform.tfvars` (`state_bucket_name`, `aws_account_id`), and `infrastructure/environments/development/terraform.tfvars` (`api_domain_name`, `budget_email`).
+Fill in `infrastructure/bootstrap/development/terraform.tfvars` (`aws_account_id`), `infrastructure/deployer/development/terraform.tfvars` (`state_bucket_name`, `aws_account_id`, `github_owner_id`, `github_repository_id`), and `infrastructure/environments/development/terraform.tfvars` (`api_domain_name`, `budget_email`). Owner/repo IDs come from the GitHub API (`/repos/{owner}/{repo}`); repos created after 2026-07-15 need them for OIDC trust.
 
 ```sh
 aws sts get-caller-identity --profile development-pack-draft
@@ -125,7 +125,7 @@ VS Code / Cursor: **Tasks: Run Task** → `infra:*`.
 
 ## Teardown
 
-Local AWS profile only (`infrastructure/.env`). GitHub Actions destroy (OIDC `gha-terraform` role) lands later; it must never touch bootstrap.
+Local AWS profile only (`infrastructure/.env`). GitHub Actions destroy (OIDC `gha-deployer` role) lands later; it must never touch bootstrap.
 
 **Order:** destroy the env stack → verify → optionally destroy bootstrap. Deployer is separate and is not removed by these scripts.
 
@@ -144,7 +144,7 @@ Local AWS profile only (`infrastructure/.env`). GitHub Actions destroy (OIDC `gh
 **Verify allowlist** (expected after env destroy, ignored by `verify-teardown`):
 
 - State bucket `${project}-${env}-terraform-state-*`
-- `${project}-${env}-gha-terraform`, `${project}-${env}-gha-plan`, `${project}-${env}-permissions-boundary`
+- `${project}-${env}-gha-deployer`, `${project}-${env}-permissions-boundary`
 - GitHub OIDC provider `token.actions.githubusercontent.com`
 
 After destroy, delete the ALB CNAME for the API hostname. After a rebuild, point that CNAME at the new `alb_dns_name` output.
@@ -254,16 +254,18 @@ cd ../../..
 
 ```sh
 cd infrastructure/deployer/development
-terraform output terraform_role_arn
-terraform output plan_role_arn
+terraform output deployer_role_arn
 cd ../../..
 ```
 
-| GitHub variable          | Value                       |
-| ------------------------ | --------------------------- |
-| `AWS_REGION`             | `us-west-2`                 |
-| `AWS_ROLE_ARN_TERRAFORM` | `terraform_role_arn` output |
-| `AWS_ROLE_ARN_PLAN`      | `plan_role_arn` output      |
+Deployer trust uses the immutable OIDC `sub` (`repo:owner@OWNER_ID/repo@REPO_ID:environment:development`). Set `github_owner_id` / `github_repository_id` in deployer `terraform.tfvars` before apply.
+
+| GitHub variable         | Value                      |
+| ----------------------- | -------------------------- |
+| `AWS_REGION`            | `us-west-2`                |
+| `AWS_ROLE_ARN_DEPLOYER` | `deployer_role_arn` output |
+
+There is one deployer role per environment. Delete the old `AWS_ROLE_ARN_PLAN` and `AWS_ROLE_ARN_TERRAFORM` variables if you added them. After the rename, run `pnpm infra:deployer:plan` and `pnpm infra:deployer:apply` locally: the old `*-gha-plan` and `*-gha-terraform` roles are removed and `*-gha-deployer` is created.
 
 ## Development environment (cert + budget)
 
