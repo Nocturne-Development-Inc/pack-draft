@@ -357,9 +357,9 @@ Environment promotion: development on PR opened/updated; staging stub on PR merg
 
 You:
 
-- [ ] `pnpm infra:deployer:plan`, read it. It should destroy `*-gha-plan` and replace `*-gha-terraform` with `*-gha-deployer` (an IAM role name change replaces the role). Then `pnpm infra:deployer:apply`.
-- [ ] In GitHub, set `AWS_ROLE_ARN_DEPLOYER` from `terraform output deployer_role_arn`, and delete `AWS_ROLE_ARN_PLAN` and `AWS_ROLE_ARN_TERRAFORM`.
-- [ ] Open a test PR and check `development` runs and assumes the deployer role.
+- [x] `pnpm infra:deployer:plan`, read it. It should destroy `*-gha-plan` and replace `*-gha-terraform` with `*-gha-deployer` (an IAM role name change replaces the role). Then `pnpm infra:deployer:apply`.
+- [x] In GitHub, set `AWS_ROLE_ARN_DEPLOYER` from `terraform output deployer_role_arn`, and delete `AWS_ROLE_ARN_PLAN` and `AWS_ROLE_ARN_TERRAFORM`.
+- [x] Open a test PR and check `development` runs and assumes the deployer role.
 
 Done when: `development` runs on a PR and the plan appears in the job summary.
 
@@ -367,20 +367,20 @@ Done when: `development` runs on a PR and the plan appears in the job summary.
 
 ## Phase 8: First deploy (you, with the agent on call)
 
-- [ ] Merge PRs 1 to 7 in order.
-- [ ] Confirm `infra-apply` created everything with `api_desired_count = 0`.
-- [ ] Merge any API change under `apps/api/` (or run `deploy-api` by hand) so the first API and migrate images are pushed.
-- [ ] Set `lambda_image_tags = { migrate = "<sha>" }` and apply so Terraform creates the migrate function; confirm invoke exits without `FunctionError`.
-- [ ] Confirm the first task definition revision exists.
-- [ ] Set `api_desired_count = 2` in the development variables, merge, and let `infra-apply` run.
-- [ ] Wait for the service to be stable (2 running tasks, 2 healthy targets).
-- [ ] Add the ALB CNAME at your DNS host: `<api_domain_name>` to the ALB DNS name.
-- [ ] `curl https://<api_domain_name>/health` returns 200.
-- [ ] Confirm the first request after a database pause works (about 15 seconds, within the pool timeout).
-- [ ] Check logs in CloudWatch, the Container Insights view, and that alarms exist and are in `OK`.
-- [ ] Test ECS Exec once: `aws ecs execute-command` into a task.
-- [ ] Test a bad deploy on purpose (an image that fails the health check) and confirm the circuit breaker rolls back.
-- [ ] Run the teardown and rebuild once (see PR 5).
+- [x] Merge PRs 1 to 7 in order.
+- [x] Confirm `infra-apply` created everything with `api_desired_count = 0`.
+- [x] Merge any API change under `apps/api/` (or run `deploy-api` by hand) so the first API and migrate images are pushed.
+- [x] Set `lambda_image_tags = { migrate = "<sha>" }` and apply so Terraform creates the migrate function; confirm invoke exits without `FunctionError`.
+- [x] Confirm the first task definition revision exists.
+- [x] Set `api_desired_count = 2` in the development variables, merge, and let `infra-apply` run.
+- [x] Wait for the service to be stable (2 running tasks, 2 healthy targets).
+- [x] Add the ALB CNAME at your DNS host: `<api_domain_name>` to the ALB DNS name.
+- [x] `curl https://<api_domain_name>/health` returns 200.
+- [x] Confirm the first request after a database pause works (about 15 seconds, within the pool timeout).
+- [x] Check logs in CloudWatch, the Container Insights view, and that alarms exist and are in `OK`.
+- [x] Test ECS Exec once: `aws ecs execute-command` into a task.
+- [x] Test a bad deploy on purpose (an image that fails the health check) and confirm the circuit breaker rolls back.
+- [x] Run the teardown and rebuild once (see PR 5).
 
 ---
 
