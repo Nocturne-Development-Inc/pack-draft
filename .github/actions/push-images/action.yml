@@ -26,6 +26,14 @@ runs:
         REPOSITORY_URL: ${{ inputs.api-repository-url }}
       run: |
         set -euo pipefail
+        repository_name="${REPOSITORY_URL#*/}"
+        if aws ecr describe-images \
+          --repository-name "${repository_name}" \
+          --image-ids "imageTag=${TAG}" \
+          >/dev/null 2>&1; then
+          echo "API image ${REPOSITORY_URL}:${TAG} already exists; skipping build/push."
+          exit 0
+        fi
         docker buildx build \
           --platform linux/arm64 \
           --provenance=false \
@@ -47,6 +55,14 @@ runs:
           if [[ -z "${url}" ]]; then
             echo "No ECR repository for lambda '${name}' in Terraform output lambda_ecr_repository_urls." >&2
             exit 1
+          fi
+          repository_name="${url#*/}"
+          if aws ecr describe-images \
+            --repository-name "${repository_name}" \
+            --image-ids "imageTag=${TAG}" \
+            >/dev/null 2>&1; then
+            echo "Lambda image ${url}:${TAG} already exists; skipping build/push."
+            continue
           fi
           echo "==> ${name} -> ${url}:${TAG}"
           docker buildx build \
