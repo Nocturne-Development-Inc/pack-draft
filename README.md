@@ -161,7 +161,7 @@ Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
 Backend workflows run only when `apps/api/**`, `infrastructure/**`, the matching workflow file, or `.github/actions/**` change (`workflow_dispatch` still runs on demand). Mobile-only and docs-only PRs skip them.
 
-`development-backend.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan and apply; push the API and lambda images to ECR; update the lambdas; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
+`development-backend.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan/apply (existing lambdas only); push API and lambda images to ECR; Terraform plan/apply again (create any new lambdas now that images exist); update lambda code; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
 
 `infra-destroy.yml` is manual (`workflow_dispatch`) with a typed `development` confirmation.
 

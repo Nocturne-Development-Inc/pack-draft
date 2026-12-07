@@ -50,9 +50,13 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOYER }}
           aws-region: ${{ vars.AWS_REGION }}
 
+      # Phase 1: create/update stack without creating lambdas that lack an image yet.
+      # Pass tags for functions already in state so for_each does not destroy them.
       - uses: ./.github/actions/terraform-plan
         with:
           working-directory: ${{ env.TERRAFORM_DIR }}
+          lambda-image-tag: ${{ env.IMAGE_TAG }}
+          lambda-image-tags-mode: existing
 
       - uses: ./.github/actions/terraform-apply
         with:
@@ -69,11 +73,27 @@ jobs:
           api-repository-url: ${{ steps.terraform.outputs.ecr-repository-url }}
           lambda-repository-urls: ${{ steps.terraform.outputs.lambda-ecr-repository-urls }}
 
+      # Phase 2: images exist — create any lambdas still gated by lambda_image_tags.
+      - uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+          lambda-image-tag: ${{ env.IMAGE_TAG }}
+          lambda-image-tags-mode: all
+
+      - uses: ./.github/actions/terraform-apply
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
+      - id: terraform_lambdas
+        uses: ./.github/actions/terraform-outputs
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
       - uses: ./.github/actions/deploy-lambdas
         with:
           tag: ${{ env.IMAGE_TAG }}
-          lambda-repository-urls: ${{ steps.terraform.outputs.lambda-ecr-repository-urls }}
-          lambda-function-names: ${{ steps.terraform.outputs.lambda-function-names }}
+          lambda-repository-urls: ${{ steps.terraform_lambdas.outputs.lambda-ecr-repository-urls }}
+          lambda-function-names: ${{ steps.terraform_lambdas.outputs.lambda-function-names }}
 
       - uses: ./.github/actions/deploy-ecs
         with:
@@ -85,4 +105,4 @@ jobs:
       - name: Invoke migrate lambda
         uses: ./.github/actions/invoke-lambda
         with:
-          function-name: ${{ fromJSON(steps.terraform.outputs.lambda-function-names).migrate }}
+          function-name: ${{ fromJSON(steps.terraform_lambdas.outputs.lambda-function-names).migrate }}

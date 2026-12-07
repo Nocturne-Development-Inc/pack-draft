@@ -28,7 +28,7 @@ runs:
           function_name="$(jq -r --arg n "${name}" '.[$n] // empty' <<<"${LAMBDA_FUNCTION_NAMES}")"
           url="$(jq -r --arg n "${name}" '.[$n] // empty' <<<"${LAMBDA_REPOSITORY_URLS}")"
           if [[ -z "${function_name}" ]]; then
-            echo "Lambda '${name}' does not exist yet. Set lambda_image_tags in Terraform and apply first." >&2
+            echo "Lambda '${name}' does not exist yet. Push its image, then re-apply with lambda_image_tags (CI does this in phase 2)." >&2
             exit 1
           fi
           echo "==> update-function-code ${function_name}"
