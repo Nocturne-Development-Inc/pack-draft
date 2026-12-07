@@ -14,12 +14,13 @@ data "aws_iam_policy_document" "ecs_tasks_assume" {
       values   = [data.aws_caller_identity.current.account_id]
     }
 
+    # Cluster-specific SourceArn is not supported by ECS; use the account/region wildcard.
+    # https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
     condition {
       test     = "ArnLike"
       variable = "aws:SourceArn"
       values = [
-        "arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:task-definition/${local.service_prefix}:*",
-        "arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.main.name}/*",
+        "arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*",
       ]
     }
   }
