@@ -364,7 +364,7 @@ data "aws_iam_policy_document" "deployer_permissions" {
         "ecs.amazonaws.com",
         "elasticloadbalancing.amazonaws.com",
         "rds.amazonaws.com",
-        "application-autoscaling.amazonaws.com",
+        "ecs.application-autoscaling.amazonaws.com",
         "lambda.amazonaws.com",
       ]
     }
