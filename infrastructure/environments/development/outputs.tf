@@ -153,3 +153,23 @@ output "ecs_task_family" {
   description = "ECS task definition family for the API."
   value       = module.ecs.task_family
 }
+
+output "auth0_m2m_secret_arn" {
+  description = "Secrets Manager ARN for Auth0 M2M credentials (written by the Auth0 root)."
+  value       = aws_secretsmanager_secret.auth0_m2m.arn
+}
+
+output "posthog_secret_arn" {
+  description = "Secrets Manager ARN for the PostHog API key."
+  value       = aws_secretsmanager_secret.posthog.arn
+}
+
+output "auth0_terraform_secret_arn" {
+  description = "Secrets Manager ARN for Auth0 Terraform provider credentials (value set by hand)."
+  value       = aws_secretsmanager_secret.auth0_terraform.arn
+}
+
+output "auth0_terraform_secret_name" {
+  description = "Secrets Manager name for Auth0 Terraform provider credentials."
+  value       = aws_secretsmanager_secret.auth0_terraform.name
+}

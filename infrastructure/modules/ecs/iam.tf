@@ -44,10 +44,14 @@ resource "aws_iam_role_policy_attachment" "execution" {
 
 data "aws_iam_policy_document" "execution_secrets" {
   statement {
-    sid       = "GetDbSecret"
-    effect    = "Allow"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.db_secret_arn]
+    sid     = "GetTaskSecrets"
+    effect  = "Allow"
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      var.db_secret_arn,
+      var.auth0_m2m_secret_arn,
+      var.posthog_secret_arn,
+    ]
   }
 }
 

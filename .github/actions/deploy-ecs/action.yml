@@ -29,14 +29,23 @@ runs:
         SERVICE: ${{ inputs.service }}
         TASK_FAMILY: ${{ inputs.task-family }}
         CONTAINER_NAME: ${{ inputs.container-name }}
+        RELEASE: ${{ github.sha }}
       run: |
         set -euo pipefail
         aws ecs describe-task-definition \
           --task-definition "${TASK_FAMILY}" \
           --query taskDefinition > "${RUNNER_TEMP}/task-definition.json"
 
-        jq --arg image "${IMAGE}" --arg name "${CONTAINER_NAME}" '
-          .containerDefinitions |= map(if .name == $name then .image = $image else . end)
+        jq --arg image "${IMAGE}" --arg name "${CONTAINER_NAME}" --arg release "${RELEASE}" '
+          .containerDefinitions |= map(
+            if .name == $name then
+              .image = $image
+              | .environment = (
+                  ((.environment // []) | map(select(.name != "RELEASE")))
+                  + [{name: "RELEASE", value: $release}]
+                )
+            else . end
+          )
           | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
                 .compatibilities, .registeredAt, .registeredBy)
         ' "${RUNNER_TEMP}/task-definition.json" > "${RUNNER_TEMP}/new-task-definition.json"

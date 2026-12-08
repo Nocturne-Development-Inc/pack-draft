@@ -99,6 +99,52 @@ variable "db_secret_arn" {
   type        = string
 }
 
+variable "auth0_issuer" {
+  description = "Auth0 issuer URL (AUTH0_ISSUER)."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_audience" {
+  description = "Auth0 API audience (AUTH0_AUDIENCE)."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_claims_namespace" {
+  description = "Auth0 custom claims namespace (AUTH0_CLAIMS_NAMESPACE)."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_management_domain" {
+  description = "Auth0 Management API domain (AUTH0_MANAGEMENT_DOMAIN)."
+  type        = string
+  default     = ""
+}
+
+variable "admin_emails" {
+  description = "Comma-separated admin emails (ADMIN_EMAILS)."
+  type        = string
+  default     = ""
+}
+
+variable "posthog_host" {
+  description = "PostHog ingest host (POSTHOG_HOST)."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_m2m_secret_arn" {
+  description = "Secrets Manager ARN for Auth0 M2M credentials (JSON keys client_id and client_secret)."
+  type        = string
+}
+
+variable "posthog_secret_arn" {
+  description = "Secrets Manager ARN for the PostHog API key (plain string)."
+  type        = string
+}
+
 variable "iam_role_path" {
   description = "IAM path for roles this module creates (for example /pack-draft/)."
   type        = string

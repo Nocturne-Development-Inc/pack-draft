@@ -150,3 +150,39 @@ variable "lambda_image_tags" {
   default     = {}
 }
 
+variable "auth0_issuer" {
+  description = "Auth0 issuer URL for the API (AUTH0_ISSUER). Leave blank until the Auth0 root has applied."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_audience" {
+  description = "Auth0 API audience (AUTH0_AUDIENCE). Leave blank until the Auth0 root has applied."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_claims_namespace" {
+  description = "Custom claims namespace for Auth0 Actions (AUTH0_CLAIMS_NAMESPACE). Must end with /."
+  type        = string
+  default     = ""
+}
+
+variable "auth0_management_domain" {
+  description = "Auth0 tenant domain for the Management API (AUTH0_MANAGEMENT_DOMAIN). Leave blank until the Auth0 root has applied."
+  type        = string
+  default     = ""
+}
+
+variable "admin_emails" {
+  description = "Comma-separated admin emails (ADMIN_EMAILS). Leave blank until known."
+  type        = string
+  default     = ""
+}
+
+variable "posthog_host" {
+  description = "PostHog ingest host (POSTHOG_HOST), for example https://us.i.posthog.com. Leave blank until PostHog is set up."
+  type        = string
+  default     = ""
+}
+
