@@ -19,9 +19,9 @@ log_retention_days     = 7
 
 # todo
 # Auth0 / PostHog (fill after Auth0 root apply and PostHog project setup)
-auth0_issuer            = ""
-auth0_audience          = ""
+auth0_issuer            = "pack-draft-api-development"
+auth0_audience          = "https://dev-qdwj8jyuotscegz8.ca.auth0.com/api/v2/"
 auth0_claims_namespace  = "https://packdraft-dev-api.nocturnedev.ca/"
-auth0_management_domain = ""
+auth0_management_domain = "dev-qdwj8jyuotscegz8.ca.auth0.com"
 admin_emails            = ""
 posthog_host            = ""

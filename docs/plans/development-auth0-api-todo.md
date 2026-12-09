@@ -94,8 +94,8 @@ Auth0 only allows custom claims in an access token if their names start with a U
 
 ## Phase 0: Prerequisites (you)
 
-- [ ] Create the **development Auth0 tenant** under the client's Auth0 organization. Write its domain into `infrastructure/auth0/development/terraform.tfvars` (`auth0_domain`).
-- [ ] In that tenant, create a Machine-to-Machine application named `terraform-provider`. Authorize it on the **Auth0 Management API** with the scopes Terraform needs (clients, client grants, resource servers, connections, actions, users, tenant settings). The first apply cannot create the credentials it logs in with.
+- [x] Create the **development Auth0 tenant** under the client's Auth0 organization. Write its domain into `infrastructure/auth0/development/terraform.tfvars` (`auth0_domain`).
+- [x] In that tenant, create a Machine-to-Machine application named `terraform-provider`. Authorize it on the **Auth0 Management API** with the scopes Terraform needs (clients, client grants, resource servers, connections, actions, users, tenant settings). The first apply cannot create the credentials it logs in with.
 - [ ] Copy `infrastructure/auth0/.env.example` to `infrastructure/auth0/.env`. Fill in `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`. This file is gitignored. It is for the first local apply and break-glass use.
 - [ ] Keep the same three values handy. After PR 1 creates the empty Secrets Manager secret `pack-draft/development/auth0-terraform`, you put them in as JSON (`domain`, `client_id`, `client_secret`). Do this before PR 3.
 - [ ] Confirm the Auth0 plan (Free) allows what we create: two Actions, one database connection, Google, one native app, one M2M app, one API.
@@ -123,7 +123,8 @@ Agent: `infrastructure/environments/development` and `infrastructure/modules/ecs
 
 - [x] `variables.tf` in the development root: `auth0_issuer`, `auth0_audience`, `auth0_claims_namespace`, `auth0_management_domain`, `admin_emails`, `posthog_host`. Blank in `terraform.tfvars`, except `auth0_claims_namespace`, which is `https://packdraft-dev-api.nocturnedev.ca/`.
 - [x] Secret containers owned by this root (it owns ECS and IAM): `pack-draft/development/auth0-m2m` and `pack-draft/development/posthog` (secret only, no Terraform version). The Auth0 root writes the M2M value in PR 2. You set the PostHog key once by CLI before a task that reads it can start.
-- [x] The **Auth0 Terraform credentials secret** `pack-draft/development/auth0-terraform`: an `aws_secretsmanager_secret` and **no secret version**. Terraform never sees the value. No ECS task reads it, so it needs no placeholder. Set `recovery_window_in_days = 0` so a destroy and rebuild of development can reuse the name. Description: "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." Not added to the ECS task or its execution role.
+- [x] The **Auth0 Terraform credentials secret** `pack-draft/development/auth0-terraform`: an `aws_secretsmanager_secret` and **no secret version**. Terraform never sees the value. No ECS task reads it, so it needs no placeholder. Set `recovery_window_in_days = 0` so a destroy and rebuild of development can reuse the name. Description: "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." Not add
+      ed to the ECS task or its execution role.
 - [x] `modules/ecs/task_definition.tf`:
   - [x] `environment`: `AUTH0_ISSUER`, `AUTH0_AUDIENCE`, `AUTH0_CLAIMS_NAMESPACE`, `AUTH0_MANAGEMENT_DOMAIN`, `ADMIN_EMAILS`, `POSTHOG_HOST`.
   - [x] `secrets`: `AUTH0_M2M_CLIENT_ID` and `AUTH0_M2M_CLIENT_SECRET` (JSON keys of the M2M secret), `POSTHOG_API_KEY`.
@@ -134,9 +135,9 @@ Agent: `infrastructure/environments/development` and `infrastructure/modules/ecs
 
 You:
 
-- [ ] `pnpm infra:fmt`, `pnpm infra:validate`, `pnpm infra:plan`. Read the plan. It adds three secrets and edits the task definition and one IAM policy.
+- [x] `pnpm infra:fmt`, `pnpm infra:validate`, `pnpm infra:plan`. Read the plan. It adds three secrets and edits the task definition and one IAM policy.
 - [ ] Merge, and let `development-backend.yml` apply and redeploy, or apply locally.
-- [ ] Put the Auth0 Terraform credentials in the empty secret (this is the only time the value is written, and it stays out of Terraform state):
+- [x] Put the Auth0 Terraform credentials in the empty secret (this is the only time the value is written, and it stays out of Terraform state):
       `aws secretsmanager put-secret-value --profile development-pack-draft --secret-id pack-draft/development/auth0-terraform --secret-string '{"domain":"<tenant domain>","client_id":"<id>","client_secret":"<secret>"}'`
 - [ ] Set the PostHog key now or in PR 7: `aws secretsmanager put-secret-value --profile development-pack-draft --secret-id pack-draft/development/posthog --secret-string '<key>'`.
 - [ ] After a destroy and rebuild of development, put the Auth0 credentials value in again. The secret is removed with the stack.
@@ -171,7 +172,7 @@ Agent: `infrastructure/modules/auth0`
 
 Agent: roots
 
-- [ ] `infrastructure/auth0/development/`: `versions.tf`, `providers.tf` (Auth0 provider reads `AUTH0_*` env vars, AWS provider uses the development profile and `us-west-2`), `backend.tf` (S3 bucket `pack-draft-development-terraform-state-105558605817`, key `development/auth0/terraform.tfstate`, `use_lockfile = true`), `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars` with blanks.
+- [ ] `infrastructure/auth0/development/`: `versions.tf`, `providers.tf` (Auth0 provider reads `AUTH0_*` env vars, AWS provider uses the development profile and `us-west-2`), `backend.tf` (S3 bucket `pack-draft-development-terraform-state-105558605817`, key `development/auth0/terraform.tfstate`, `use_lockfile = true`), `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars` with blanks, and `aws_secretsmanager_secret.auth0_terraform` defined in Terraform so the imported secret is managed there.
 - [ ] `infrastructure/auth0/staging/` and `infrastructure/auth0/production/`: same files, **stubs**. Blank `terraform.tfvars`, a `backend.tf` with a blank bucket and a comment, no state, never applied. A README line in each says so.
 - [ ] `infrastructure/auth0/.env.example` with blank `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`.
 - [ ] Scripts in `infrastructure/scripts/` and root `package.json`: `infra:auth0:fmt`, `infra:auth0:validate`, `infra:auth0:plan`, `infra:auth0:apply`. `TF_ENV` selects the root, like the existing scripts. The staging and production roots validate with `-backend=false` only.
@@ -181,8 +182,11 @@ Agent: roots
 You:
 
 - [ ] `cd infrastructure/auth0/development && terraform init`. This downloads the Auth0, AWS and random providers.
+- [ ] Create the secret by CLI (if not already created) and import it into `infrastructure/auth0/development` so Terraform manages it:
+  - [ ] Create: `aws secretsmanager create-secret --profile development-pack-draft --region us-west-2 --name pack-draft/development/auth0-terraform --description "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." --tags Key=Name,Value=pack-draft-development-auth0-terraform`
+  - [ ] Import: `terraform -chdir=infrastructure/auth0/development import aws_secretsmanager_secret.auth0_terraform "$(aws secretsmanager describe-secret --profile development-pack-draft --region us-west-2 --secret-id pack-draft/development/auth0-terraform --query ARN --output text)"`
 - [ ] Fill in `infrastructure/auth0/development/terraform.tfvars` (tenant domain, bundle ID prefix, scheme, claims namespace, test user emails). Leave Google and Apple blank until you have credentials. The claims namespace is `https://packdraft-dev-api.nocturnedev.ca/`.
-- [ ] `pnpm infra:fmt`, `pnpm infra:auth0:validate`, `pnpm infra:auth0:plan`. Read the plan.
+- [ ] `pnpm infra:fmt`, `pnpm infra:auth0:validate`, `pnpm infra:auth0:plan`. Read the plan and confirm the secret is managed in Terraform (`terraform -chdir=infrastructure/auth0/development state show aws_secretsmanager_secret.auth0_terraform` shows it in state and the plan does not recreate it).
 - [ ] `pnpm infra:auth0:apply`. PR 1 must already be applied so the secret containers exist. This first apply is local, and it creates the state in S3 that CI uses from PR 3 on.
 - [ ] Check in the Auth0 dashboard: API, native app, connections, Actions, M2M app grants.
 - [ ] Fill in `auth0_issuer`, `auth0_audience`, `auth0_claims_namespace`, `auth0_management_domain`, `admin_emails` in `environments/development/terraform.tfvars` from the outputs. Merge so CI redeploys the task with real values.
