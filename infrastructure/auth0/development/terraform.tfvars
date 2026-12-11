@@ -1,8 +1,8 @@
-api_audience     = ""
-app_scheme       = ""
+api_audience     = "https://packdraft-dev-api.nocturnedev.ca"
+app_scheme       = "packdraft-dev"
 ios_bundle_id    = ""
 android_package  = ""
-claims_namespace = "" # e.g. "https://packdraft-dev-api.nocturnedev.ca/" (must end with '/')
+claims_namespace = "https://packdraft-dev-api.nocturnedev.ca/"
 
 google_client_id  = ""
 apple_services_id = ""
