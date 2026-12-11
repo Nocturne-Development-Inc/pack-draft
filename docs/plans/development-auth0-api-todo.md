@@ -216,33 +216,33 @@ flowchart LR
 
 Agent:
 
-- [ ] Composite action `.github/actions/auth0-credentials`: reads the secret `pack-draft/development/auth0-terraform` (created in PR 1, value put in by you) with the OIDC session already set up, calls `::add-mask::` on each value, and writes `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` to `GITHUB_ENV`. It fails with a clear message if the secret has no value yet.
-- [ ] **Orchestrator** `.github/workflows/development.yml`. It is the only development workflow that listens for pull requests.
-  - [ ] Trigger: pull request opened, updated or reopened (no `paths:` filter, the `changes` job does the filtering), and `workflow_dispatch` with boolean inputs `auth0`, `backend`, `mobile` (all default true) that replace change detection.
-  - [ ] `permissions: id-token: write, contents: read` at the top. A called workflow cannot raise these. `concurrency: group: development`, `cancel-in-progress: false`. Called workflows get `secrets: inherit`.
-  - [ ] Job `changes`: checks out with enough history, compares the PR base SHA to `HEAD` with `git diff --name-only`, and outputs `auth0`, `backend`, `mobile` as `true` or `false`. No third-party path-filter action. The file lists are:
+- [x] Composite action `.github/actions/auth0-credentials`: reads the secret `pack-draft/development/auth0-terraform` (created in PR 1, value put in by you) with the OIDC session already set up, calls `::add-mask::` on each value, and writes `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` to `GITHUB_ENV`. It fails with a clear message if the secret has no value yet.
+- [x] **Orchestrator** `.github/workflows/development.yml`. It is the only development workflow that listens for pull requests.
+  - [x] Trigger: pull request opened, updated or reopened (no `paths:` filter, the `changes` job does the filtering), and `workflow_dispatch` with boolean inputs `auth0`, `backend`, `mobile` (all default true) that replace change detection.
+  - [x] `permissions: id-token: write, contents: read` at the top. A called workflow cannot raise these. `concurrency: group: development`, `cancel-in-progress: false`. Called workflows get `secrets: inherit`.
+  - [x] Job `changes`: checks out with enough history, compares the PR base SHA to `HEAD` with `git diff --name-only`, and outputs `auth0`, `backend`, `mobile` as `true` or `false`. No third-party path-filter action. The file lists are:
     - Auth0: `infrastructure/auth0/development/**`, `infrastructure/modules/auth0/**`, `.github/workflows/development-auth0.yml`, `.github/actions/auth0-credentials/**`.
     - Backend: `apps/api/**`, `infrastructure/**` except the two Auth0 paths above, `.github/workflows/development-backend.yml`, and the backend composite actions (`check`, `deploy-ecs`, `deploy-lambdas`, `invoke-lambda`, `push-images`, `terraform-outputs`).
     - Both Auth0 and Backend: `.github/actions/terraform-plan/**`, `.github/actions/terraform-apply/**`.
     - Mobile (added in PR 9): `apps/mobile/**`, `packages/**`, `pnpm-lock.yaml`, `.github/workflows/development-mobile.yml`.
     - A change to `development.yml` itself runs nothing. Test it with `workflow_dispatch`.
-  - [ ] Job `check`: runs only if any of the three outputs is true. It runs the existing `./.github/actions/check` with the Postgres service container that `development-backend.yml` has today. The `check` step is removed from the backend workflow so checks run once, before Auth0 changes anything.
-  - [ ] Job `auth0`: `needs: [changes, check]`. Runs only if `changes.outputs.auth0 == 'true'` and `check` succeeded. Calls `development-auth0.yml`.
-  - [ ] Job `backend`: `needs: [changes, check, auth0]`. Runs only if `changes.outputs.backend == 'true'`, `check` succeeded, and `auth0` did not fail or get cancelled. The condition starts with `!cancelled()` so a skipped `auth0` does not skip it.
+  - [x] Job `check`: runs only if any of the three outputs is true. It runs the existing `./.github/actions/check` with the Postgres service container that `development-backend.yml` has today. The `check` step is removed from the backend workflow so checks run once, before Auth0 changes anything.
+  - [x] Job `auth0`: `needs: [changes, check]`. Runs only if `changes.outputs.auth0 == 'true'` and `check` succeeded. Calls `development-auth0.yml`.
+  - [x] Job `backend`: `needs: [changes, check, auth0]`. Runs only if `changes.outputs.backend == 'true'`, `check` succeeded, and `auth0` did not fail or get cancelled. The condition starts with `!cancelled()` so a skipped `auth0` does not skip it.
   - [ ] Job `mobile` is added in PR 9, with `needs: [changes, check, backend]` and the same pattern.
-- [ ] **Auth0 workflow** `.github/workflows/development-auth0.yml`. `on: workflow_call` and `workflow_dispatch` only. It has no pull request trigger.
-  - [ ] `environment: development`. Role from `vars.AWS_ROLE_ARN_DEPLOYER`. Third-party actions pinned by commit SHA, using the same pins as the backend workflow.
-  - [ ] Steps: checkout, AWS credentials (OIDC), `auth0-credentials`, `terraform-plan` with `working-directory: infrastructure/auth0/development` (format check, init, validate, plan, plan in the job summary), `terraform-apply` with the saved plan.
-  - [ ] Final step: write the non-sensitive outputs (`issuer`, `audience`, `native_client_id`) to the job summary. You copy these into Expo's environment variables in PR 9.
-  - [ ] Never prints the credentials. The plan has no secret values because the sensitive variables and the M2M secret are marked sensitive.
-- [ ] **Backend workflow** `.github/workflows/development-backend.yml` is changed to match:
-  - [ ] The `pull_request` trigger and its `paths:` list move to the orchestrator. The workflow keeps `workflow_dispatch` and gains `workflow_call`.
-  - [ ] The `concurrency` block and the Postgres service container move to the orchestrator (the service is only needed by the check job). The `check` step is removed.
-  - [ ] The Terraform, image push, Lambda deploy, ECS deploy and migrate steps stay as they are.
-  - [ ] `workflow_dispatch` on this file runs the deploy without checks. Say so in a comment at the top.
-- [ ] **Staging and production stubs** keep their own triggers and only print "not implemented yet": `.github/workflows/staging-auth0.yml` (on pull request merged into `main`, echoes "Staging Auth0 deploy is not implemented yet.") and `.github/workflows/production-auth0.yml` (same trigger as `production-backend.yml`, same echo). They are not part of the development orchestrator.
-- [ ] Confirm the deployer role covers what this workflow does: read and write `development/auth0/*` in the state bucket, read the credentials secret, and write secret versions on the M2M secret and the test users secret. No new permission is expected. If the first run fails on one, note it for a deployer change.
-- [ ] Add a short "Auth0 deploys" section to the root `README.md` CI/CD part: what triggers it, where the credentials live, and that teardown of the AWS stack does not remove Auth0.
+- [x] **Auth0 workflow** `.github/workflows/development-auth0.yml`. `on: workflow_call` and `workflow_dispatch` only. It has no pull request trigger.
+  - [x] `environment: development`. Role from `vars.AWS_ROLE_ARN_DEPLOYER`. Third-party actions pinned by commit SHA, using the same pins as the backend workflow.
+  - [x] Steps: checkout, AWS credentials (OIDC), `auth0-credentials`, `terraform-plan` with `working-directory: infrastructure/auth0/development` (format check, init, validate, plan, plan in the job summary), `terraform-apply` with the saved plan.
+  - [x] Final step: write the non-sensitive outputs (`issuer`, `audience`, `native_client_id`) to the job summary. You copy these into Expo's environment variables in PR 9.
+  - [x] Never prints the credentials. The plan has no secret values because the sensitive variables and the M2M secret are marked sensitive.
+- [x] **Backend workflow** `.github/workflows/development-backend.yml` is changed to match:
+  - [x] The `pull_request` trigger and its `paths:` list move to the orchestrator. The workflow keeps `workflow_dispatch` and gains `workflow_call`.
+  - [x] The `concurrency` block and the Postgres service container move to the orchestrator (the service is only needed by the check job). The `check` step is removed.
+  - [x] The Terraform, image push, Lambda deploy, ECS deploy and migrate steps stay as they are.
+  - [x] `workflow_dispatch` on this file runs the deploy without checks. Say so in a comment at the top.
+- [x] **Staging and production stubs** keep their own triggers and only print "not implemented yet": `.github/workflows/staging-auth0.yml` (on pull request merged into `main`, echoes "Staging Auth0 deploy is not implemented yet.") and `.github/workflows/production-auth0.yml` (same trigger as `production-backend.yml`, same echo). They are not part of the development orchestrator.
+- [x] Confirm the deployer role covers what this workflow does: read and write `development/auth0/*` in the state bucket, read the credentials secret, and write secret versions on the M2M secret and the test users secret. No new permission is expected. If the first run fails on one, note it for a deployer change.
+- [x] Add a short "Auth0 deploys" section to the root `README.md` CI/CD part: what triggers it, where the credentials live, and that teardown of the AWS stack does not remove Auth0.
 
 You:
 
