@@ -1,0 +1,45 @@
+name: Auth0 credentials
+description: Read Auth0 Terraform provider credentials from AWS Secrets Manager, mask them, and export them to GITHUB_ENV.
+
+inputs:
+  secret-id:
+    description: AWS Secrets Manager secret ID holding JSON with domain, client_id, and client_secret.
+    required: false
+    default: pack-draft/development/auth0-terraform
+
+runs:
+  using: composite
+  steps:
+    - name: Load Auth0 credentials from Secrets Manager
+      shell: bash
+      env:
+        SECRET_ID: ${{ inputs.secret-id }}
+      run: |
+        set -euo pipefail
+
+        if ! secret_json="$(aws secretsmanager get-secret-value \
+          --secret-id "${SECRET_ID}" \
+          --query SecretString \
+          --output text 2>/dev/null)" || [[ -z "${secret_json}" || "${secret_json}" == "None" ]]; then
+          echo "::error::Secret '${SECRET_ID}' has no value yet. Populate it with JSON containing domain, client_id, and client_secret before running Auth0 Terraform." >&2
+          exit 1
+        fi
+
+        domain="$(jq -er '.domain // empty' <<<"${secret_json}" || true)"
+        client_id="$(jq -er '.client_id // empty' <<<"${secret_json}" || true)"
+        client_secret="$(jq -er '.client_secret // empty' <<<"${secret_json}" || true)"
+
+        if [[ -z "${domain}" || -z "${client_id}" || -z "${client_secret}" ]]; then
+          echo "::error::Secret '${SECRET_ID}' must be JSON with non-empty domain, client_id, and client_secret fields." >&2
+          exit 1
+        fi
+
+        echo "::add-mask::${domain}"
+        echo "::add-mask::${client_id}"
+        echo "::add-mask::${client_secret}"
+
+        {
+          echo "AUTH0_DOMAIN=${domain}"
+          echo "AUTH0_CLIENT_ID=${client_id}"
+          echo "AUTH0_CLIENT_SECRET=${client_secret}"
+        } >> "${GITHUB_ENV}"

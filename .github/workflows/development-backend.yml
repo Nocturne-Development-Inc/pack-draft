@@ -1,22 +1,14 @@
+# Called by development.yml after checks pass.
+# Running workflow_dispatch directly on this file deploys without running checks.
 name: Development Backend
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'apps/api/**'
-      - 'infrastructure/**'
-      - '.github/workflows/development-backend.yml'
-      - '.github/actions/**'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   id-token: write
   contents: read
-
-concurrency:
-  group: development
-  cancel-in-progress: false
 
 env:
   TERRAFORM_DIR: infrastructure/environments/development
@@ -26,24 +18,8 @@ jobs:
   development:
     runs-on: ubuntu-latest
     environment: development
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: pack
-          POSTGRES_PASSWORD: pack
-          POSTGRES_DB: pack_draft
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U pack -d pack_draft"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: ./.github/actions/check
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:

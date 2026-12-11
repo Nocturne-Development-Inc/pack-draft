@@ -1,0 +1,14 @@
+name: Production Auth0
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  stub:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Production Auth0 deploy is not implemented yet."
