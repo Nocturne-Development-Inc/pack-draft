@@ -13,6 +13,5 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 pnpm exec lint-staged
-# TODO: re-enable Terraform formatting check
-# pnpm infra:fmt
+pnpm infra:fmt
 pnpm typecheck
