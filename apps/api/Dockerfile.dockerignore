@@ -8,6 +8,7 @@
 !apps/api/tsconfig.json
 !apps/api/tsconfig.build.json
 !apps/api/certs
+!apps/api/drizzle/meta/_journal.json
 !apps/mobile/package.json
 apps/api/src/**/*.test.ts
 apps/api/dist

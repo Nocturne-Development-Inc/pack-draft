@@ -17,7 +17,9 @@ COPY apps/api apps/api
 RUN pnpm --filter @pack-draft/api build \
   && pnpm --filter @pack-draft/api deploy --prod /out \
   && cp -R apps/api/dist /out/dist \
-  && cp -R apps/api/certs /out/certs
+  && cp -R apps/api/certs /out/certs \
+  && mkdir -p /out/drizzle/meta \
+  && cp apps/api/drizzle/meta/_journal.json /out/drizzle/meta/_journal.json
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app

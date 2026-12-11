@@ -266,21 +266,21 @@ Branch: `feat/accounts-schema`
 
 Agent:
 
-- [ ] Replace the placeholder `apps/api/src/db/schema/users.ts` (name and email). New `users` table:
-  - [ ] `id` uuid, default random, primary key. This is the only ID used in foreign keys.
-  - [ ] `status` enum, one value `active`.
-  - [ ] `role` enum `standard` or `admin`, default `standard`.
-  - [ ] `email` text, nullable. `email_verified` boolean, default false.
-  - [ ] Spread `metadataColumns`.
-- [ ] `auth_identities.ts` (requirements 7.6): `id`, `user_id` (foreign key to `users.id`, not null), `provider` (`auth0`), `subject` (the Auth0 `sub`), `last_sign_in_method`, `last_seen_at`, `metadataColumns`. **Unique on `(provider, subject)`.** Index on `user_id`. This is the only place the Auth0 ID appears.
-- [ ] `profiles.ts`: `user_id` primary key and foreign key to `users.id`, `username`, `username_normalized` with a **unique index**, `avatar_color`, `visibility` enum `public` or `private`, `metadataColumns`.
-- [ ] `role_changes.ts`: `id`, `user_id`, `old_role`, `new_role`, `changed_by` (nullable for the admin-list promotion), `changed_at`. Append only. No `updated_*` columns.
-- [ ] Export all tables from `schema/index.ts`.
-- [ ] Generate `0001_accounts_and_profiles` with `pnpm --filter @pack-draft/api db:generate`. Read the SQL. It drops and recreates `users`. The placeholder table holds no real data.
-- [ ] Delete the placeholder `GET /users` route (`routes/users.ts`) and its test. Remove the registration in `app.ts`.
-- [ ] Test harness: a Vitest `globalSetup` that applies every migration to a throwaway test database on the Postgres from `docker-compose.yml` (CI already has a Postgres service). A helper truncates tables between tests. Existing stub-based tests stay for routes that need no database.
-- [ ] Test: apply all migrations to an empty database, then apply them again and confirm nothing changes (BE-TST-5, API side).
-- [ ] Keep `apps/api/drizzle/meta/_journal.json` in the API image, because `/health/ready` reads it in PR 5. Check `apps/api/Dockerfile` and add it if missing.
+- [x] Replace the placeholder `apps/api/src/db/schema/users.ts` (name and email). New `users` table:
+  - [x] `id` uuid, default random, primary key. This is the only ID used in foreign keys.
+  - [x] `status` enum, one value `active`.
+  - [x] `role` enum `standard` or `admin`, default `standard`.
+  - [x] `email` text, nullable. `email_verified` boolean, default false.
+  - [x] Spread `metadataColumns`.
+- [x] `auth_identities.ts` (requirements 7.6): `id`, `user_id` (foreign key to `users.id`, not null), `provider` (`auth0`), `subject` (the Auth0 `sub`), `last_sign_in_method`, `last_seen_at`, `metadataColumns`. **Unique on `(provider, subject)`.** Index on `user_id`. This is the only place the Auth0 ID appears.
+- [x] `profiles.ts`: `user_id` primary key and foreign key to `users.id`, `username`, `username_normalized` with a **unique index**, `avatar_color`, `visibility` enum `public` or `private`, `metadataColumns`.
+- [x] `role_changes.ts`: `id`, `user_id`, `old_role`, `new_role`, `changed_by` (nullable for the admin-list promotion), `changed_at`. Append only. No `updated_*` columns.
+- [x] Export all tables from `schema/index.ts`.
+- [x] Generate `0001_accounts_and_profiles` with `pnpm --filter @pack-draft/api db:generate`. Read the SQL. It drops and recreates `users`. The placeholder table holds no real data.
+- [x] Delete the placeholder `GET /users` route (`routes/users.ts`) and its test. Remove the registration in `app.ts`.
+- [x] Test harness: a Vitest `globalSetup` that applies every migration to a throwaway test database on the Postgres from `docker-compose.yml` (CI already has a Postgres service). A helper truncates tables between tests. Existing stub-based tests stay for routes that need no database.
+- [x] Test: apply all migrations to an empty database, then apply them again and confirm nothing changes (BE-TST-5, API side).
+- [x] Keep `apps/api/drizzle/meta/_journal.json` in the API image, because `/health/ready` reads it in PR 5. Check `apps/api/Dockerfile` and add it if missing.
 
 You:
 
