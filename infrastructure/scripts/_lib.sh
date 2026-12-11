@@ -5,6 +5,7 @@ set -euo pipefail
 
 INFRA_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${INFRA_ROOT}/.env"
+AUTH0_ENV_FILE="${INFRA_ROOT}/auth0/.env"
 
 load_env() {
   if [[ ! -f "${ENV_FILE}" ]]; then
@@ -16,6 +17,19 @@ load_env() {
   set -a
   # shellcheck disable=SC1090
   source "${ENV_FILE}"
+  set +a
+}
+
+load_auth0_env() {
+  if [[ ! -f "${AUTH0_ENV_FILE}" ]]; then
+    echo "Missing ${AUTH0_ENV_FILE}." >&2
+    echo "Copy infrastructure/auth0/.env.example to infrastructure/auth0/.env and fill it in." >&2
+    exit 1
+  fi
+
+  set -a
+  # shellcheck disable=SC1090
+  source "${AUTH0_ENV_FILE}"
   set +a
 }
 
@@ -67,6 +81,20 @@ cd_env() {
 
 cd_local_root() {
   cd "$(local_root_dir "$1")"
+}
+
+auth0_env_dir() {
+  local name="${TF_ENV:-development}"
+  local dir="${INFRA_ROOT}/auth0/${name}"
+  if [[ ! -d "${dir}" ]]; then
+    echo "Unknown TF_ENV=${name}. Expected a folder under infrastructure/auth0/." >&2
+    exit 1
+  fi
+  printf '%s' "${dir}"
+}
+
+cd_auth0_env() {
+  cd "$(auth0_env_dir)"
 }
 
 require_tfvars() {

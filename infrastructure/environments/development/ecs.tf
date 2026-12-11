@@ -15,6 +15,14 @@ module "ecs" {
   db_name                  = module.database.database_name
   db_user                  = module.database.master_username
   db_secret_arn            = module.database.master_user_secret_arn
+  auth0_issuer             = var.auth0_issuer
+  auth0_audience           = var.auth0_audience
+  auth0_claims_namespace   = var.auth0_claims_namespace
+  auth0_management_domain  = var.auth0_management_domain
+  admin_emails             = var.admin_emails
+  posthog_host             = var.posthog_host
+  auth0_m2m_secret_arn     = aws_secretsmanager_secret.auth0_m2m.arn
+  posthog_secret_arn       = aws_secretsmanager_secret.posthog.arn
   iam_role_path            = local.iam_role_path
   permissions_boundary_arn = local.permissions_boundary_arn
   protect_resources        = var.protect_resources

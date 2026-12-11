@@ -16,3 +16,12 @@ api_max_capacity       = 1
 enable_execute_command = true
 container_insights     = "enabled"
 log_retention_days     = 7
+
+# todo
+# Auth0 / PostHog (fill after Auth0 root apply and PostHog project setup)
+auth0_issuer            = "https://dev-qdwj8jyuotscegz8.ca.auth0.com/"
+auth0_audience          = "https://packdraft-dev-api.nocturnedev.ca"
+auth0_claims_namespace  = "https://packdraft-dev-api.nocturnedev.ca/"
+auth0_management_domain = "dev-qdwj8jyuotscegz8.ca.auth0.com"
+admin_emails            = ""
+posthog_host            = ""

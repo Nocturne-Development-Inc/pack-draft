@@ -5,6 +5,7 @@ dist-lambdas/
 *.log
 .env
 .env.*
+infrastructure/auth0/.env
 !.env.example
 *.tsbuildinfo
 

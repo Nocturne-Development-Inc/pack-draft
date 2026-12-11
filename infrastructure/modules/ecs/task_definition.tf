@@ -70,13 +70,31 @@ resource "aws_ecs_task_definition" "main" {
         { name = "DB_PORT", value = tostring(var.db_port) },
         { name = "DB_NAME", value = var.db_name },
         { name = "DB_USER", value = var.db_user },
+        { name = "AUTH0_ISSUER", value = var.auth0_issuer },
+        { name = "AUTH0_AUDIENCE", value = var.auth0_audience },
+        { name = "AUTH0_CLAIMS_NAMESPACE", value = var.auth0_claims_namespace },
+        { name = "AUTH0_MANAGEMENT_DOMAIN", value = var.auth0_management_domain },
+        { name = "ADMIN_EMAILS", value = var.admin_emails },
+        { name = "POSTHOG_HOST", value = var.posthog_host },
       ]
 
       secrets = [
         {
           name      = "DB_PASSWORD"
           valueFrom = "${var.db_secret_arn}:password::"
-        }
+        },
+        {
+          name      = "AUTH0_M2M_CLIENT_ID"
+          valueFrom = "${var.auth0_m2m_secret_arn}:client_id::"
+        },
+        {
+          name      = "AUTH0_M2M_CLIENT_SECRET"
+          valueFrom = "${var.auth0_m2m_secret_arn}:client_secret::"
+        },
+        {
+          name      = "POSTHOG_API_KEY"
+          valueFrom = var.posthog_secret_arn
+        },
       ]
 
       logConfiguration = {
