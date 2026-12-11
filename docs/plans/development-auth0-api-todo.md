@@ -136,11 +136,11 @@ Agent: `infrastructure/environments/development` and `infrastructure/modules/ecs
 You:
 
 - [x] `pnpm infra:fmt`, `pnpm infra:validate`, `pnpm infra:plan`. Read the plan. It adds three secrets and edits the task definition and one IAM policy.
-- [ ] Merge, and let `development-backend.yml` apply and redeploy, or apply locally.
+- [x] Merge, and let `development-backend.yml` apply and redeploy, or apply locally.
 - [x] Put the Auth0 Terraform credentials in the empty secret (this is the only time the value is written, and it stays out of Terraform state):
       `aws secretsmanager put-secret-value --profile development-pack-draft --secret-id pack-draft/development/auth0-terraform --secret-string '{"domain":"<tenant domain>","client_id":"<id>","client_secret":"<secret>"}'`
-- [ ] Set the PostHog key now or in PR 7: `aws secretsmanager put-secret-value --profile development-pack-draft --secret-id pack-draft/development/posthog --secret-string '<key>'`.
-- [ ] After a destroy and rebuild of development, put the Auth0 credentials value in again. The secret is removed with the stack.
+- [x] Set the PostHog key now or in PR 7: `aws secretsmanager put-secret-value --profile development-pack-draft --secret-id pack-draft/development/posthog --secret-string '<key>'`.
+- [x] After a destroy and rebuild of development, put the Auth0 credentials value in again. The secret is removed with the stack.
 
 Done when: the plan applies, the task starts with the placeholder secrets, and `https://<api_domain_name>/health` still returns 200.
 
@@ -152,39 +152,39 @@ Branch: `feat/auth0-terraform`
 
 Agent: `infrastructure/modules/auth0`
 
-- [ ] `versions.tf`: `auth0/auth0` (`~> 1.60`), `hashicorp/aws`, `hashicorp/random`.
-- [ ] `variables.tf`: `environment`, `project_name`, `api_audience`, `app_scheme`, `ios_bundle_id`, `android_package`, `claims_namespace`, `google_client_id`, `google_client_secret` (sensitive), `apple_services_id`, `apple_team_id`, `apple_key_id`, `apple_private_key` (sensitive), `test_user_emails` (list), `secret_name_prefix`. All strings default blank. In the development `terraform.tfvars`, `claims_namespace` is `https://packdraft-dev-api.nocturnedev.ca/`. It must end with `/`, and a `precondition` checks this.
-- [ ] **API resource** (BE-AUTH-1, 2): `auth0_resource_server` with identifier `var.api_audience`, a 1-hour access token, `allow_offline_access = true`.
-- [ ] **Native app** (BE-AUTH-3): `auth0_client`, `app_type = native`, grants `authorization_code` and `refresh_token`, refresh token rotation on, callbacks and logout URLs built from `app_scheme`. A `precondition` fails apply if `app_scheme` is blank. Refresh token lifetime set to the longest the Free plan allows (BE-AUTH-4). Confirm the limit in the device spike.
-- [ ] **Email and password** (BE-AUTH-5): database connection with email verification on, password policy `good`, brute-force protection and suspicious-IP throttling on. Enabled only for the native app.
-- [ ] **Google** (BE-AUTH-6): `count = 0` when `google_client_id` is blank.
-- [ ] **Apple** (BE-AUTH-6): written in full, with `count = 0` when `apple_services_id` is blank. That is the stub until D1 exists. The iOS callback and logout URLs on the native app are added only when `ios_bundle_id` is not blank.
-- [ ] **Post-login Action** (BE-AUTH-9, 10): `actions/post-login.js`.
-  - [ ] Adds `email`, `email_verified` and `identity_provider` to the access token under `claims_namespace`.
-  - [ ] Tier 1 account conflict: looks up users with the same verified email on a different connection, and denies the sign-in with a clear message. It never links accounts.
-  - [ ] If the lookup cannot reach the Management API, it fails closed and says so in a code comment.
-  - [ ] Bound with `auth0_trigger_actions`.
-- [ ] **Pre-registration Action** (BE-AUTH-11, should): `actions/pre-user-registration.js` blocks a short list of disposable email domains.
-- [ ] **M2M application** (BE-AUTH-12): `auth0_client` non-interactive, with an `auth0_client_grant` on the Management API, scopes `read:users` and `update:users` only. The post-login Action reuses these credentials for its lookup, through Action secrets.
-- [ ] **Test users** (BE-AUTH-13): `auth0_user` for each email in `test_user_emails`, `email_verified = true`, password from `random_password`.
-- [ ] **Secrets Manager values**: write `{ client_id, client_secret, domain }` for the M2M app into `pack-draft/development/auth0-m2m` (created in PR 1), and the test user passwords into a second secret named from `secret_name_prefix`. The PostHog key is not written here, so it stays out of Terraform state.
-- [ ] Outputs: `issuer`, `audience`, `native_client_id`, `m2m_secret_arn`, `test_users_secret_arn`. None is sensitive except the secret ARNs, which are not secret values.
+- [x] `versions.tf`: `auth0/auth0` (`~> 1.60`), `hashicorp/aws`, `hashicorp/random`.
+- [x] `variables.tf`: `environment`, `project_name`, `api_audience`, `app_scheme`, `ios_bundle_id`, `android_package`, `claims_namespace`, `google_client_id`, `google_client_secret` (sensitive), `apple_services_id`, `apple_team_id`, `apple_key_id`, `apple_private_key` (sensitive), `test_user_emails` (list), `secret_name_prefix`. All strings default blank. In the development `terraform.tfvars`, `claims_namespace` is `https://packdraft-dev-api.nocturnedev.ca/`. It must end with `/`, and a `precondition` checks this.
+- [x] **API resource** (BE-AUTH-1, 2): `auth0_resource_server` with identifier `var.api_audience`, a 1-hour access token, `allow_offline_access = true`.
+- [x] **Native app** (BE-AUTH-3): `auth0_client`, `app_type = native`, grants `authorization_code` and `refresh_token`, refresh token rotation on, callbacks and logout URLs built from `app_scheme`. A `precondition` fails apply if `app_scheme` is blank. Refresh token lifetime set to the longest the Free plan allows (BE-AUTH-4). Confirm the limit in the device spike.
+- [x] **Email and password** (BE-AUTH-5): database connection with email verification on, password policy `good`, brute-force protection and suspicious-IP throttling on. Enabled only for the native app.
+- [x] **Google** (BE-AUTH-6): `count = 0` when `google_client_id` is blank.
+- [x] **Apple** (BE-AUTH-6): written in full, with `count = 0` when `apple_services_id` is blank. That is the stub until D1 exists. The iOS callback and logout URLs on the native app are added only when `ios_bundle_id` is not blank.
+- [x] **Post-login Action** (BE-AUTH-9, 10): `actions/post-login.js`.
+  - [x] Adds `email`, `email_verified` and `identity_provider` to the access token under `claims_namespace`.
+  - [x] Tier 1 account conflict: looks up users with the same verified email on a different connection, and denies the sign-in with a clear message. It never links accounts.
+  - [x] If the lookup cannot reach the Management API, it fails closed and says so in a code comment.
+  - [x] Bound with `auth0_trigger_actions`.
+- [x] **Pre-registration Action** (BE-AUTH-11, should): `actions/pre-user-registration.js` blocks a short list of disposable email domains.
+- [x] **M2M application** (BE-AUTH-12): `auth0_client` non-interactive, with an `auth0_client_grant` on the Management API, scopes `read:users` and `update:users` only. The post-login Action reuses these credentials for its lookup, through Action secrets.
+- [x] **Test users** (BE-AUTH-13): `auth0_user` for each email in `test_user_emails`, `email_verified = true`, password from `random_password`.
+- [x] **Secrets Manager values**: write `{ client_id, client_secret, domain }` for the M2M app into `pack-draft/development/auth0-m2m` (created in PR 1), and the test user passwords into a second secret named from `secret_name_prefix`. The PostHog key is not written here, so it stays out of Terraform state.
+- [x] Outputs: `issuer`, `audience`, `native_client_id`, `m2m_secret_arn`, `test_users_secret_arn`. None is sensitive except the secret ARNs, which are not secret values.
 
 Agent: roots
 
-- [ ] `infrastructure/auth0/development/`: `versions.tf`, `providers.tf` (Auth0 provider reads `AUTH0_*` env vars, AWS provider uses the development profile and `us-west-2`), `backend.tf` (S3 bucket `pack-draft-development-terraform-state-105558605817`, key `development/auth0/terraform.tfstate`, `use_lockfile = true`), `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars` with blanks, and `aws_secretsmanager_secret.auth0_terraform` defined in Terraform so the imported secret is managed there.
-- [ ] `infrastructure/auth0/staging/` and `infrastructure/auth0/production/`: same files, **stubs**. Blank `terraform.tfvars`, a `backend.tf` with a blank bucket and a comment, no state, never applied. A README line in each says so.
-- [ ] `infrastructure/auth0/.env.example` with blank `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`.
-- [ ] Scripts in `infrastructure/scripts/` and root `package.json`: `infra:auth0:fmt`, `infra:auth0:validate`, `infra:auth0:plan`, `infra:auth0:apply`. `TF_ENV` selects the root, like the existing scripts. The staging and production roots validate with `-backend=false` only.
-- [ ] README: `infrastructure/auth0/README.md` with the bootstrap steps from Phase 0, the apply order, how to set the PostHog secret, and a table of what to fill in per environment.
-- [ ] `.gitignore` covers `infrastructure/auth0/.env`.
+- [x] `infrastructure/auth0/development/`: `versions.tf`, `providers.tf` (Auth0 provider reads `AUTH0_*` env vars, AWS provider uses the development profile and `us-west-2`), `backend.tf` (S3 bucket `pack-draft-development-terraform-state-105558605817`, key `development/auth0/terraform.tfstate`, `use_lockfile = true`), `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars` with blanks, and `aws_secretsmanager_secret.auth0_terraform` defined in Terraform so the imported secret is managed there.
+- [x] `infrastructure/auth0/staging/` and `infrastructure/auth0/production/`: same files, **stubs**. Blank `terraform.tfvars`, a `backend.tf` with a blank bucket and a comment, no state, never applied. A README line in each says so.
+- [x] `infrastructure/auth0/.env.example` with blank `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`.
+- [x] Scripts in `infrastructure/scripts/` and root `package.json`: `infra:auth0:fmt`, `infra:auth0:validate`, `infra:auth0:plan`, `infra:auth0:apply`. `TF_ENV` selects the root, like the existing scripts. The staging and production roots validate with `-backend=false` only.
+- [x] README: `infrastructure/auth0/README.md` with the bootstrap steps from Phase 0, the apply order, how to set the PostHog secret, and a table of what to fill in per environment.
+- [x] `.gitignore` covers `infrastructure/auth0/.env`.
 
 You:
 
-- [ ] `cd infrastructure/auth0/development && terraform init`. This downloads the Auth0, AWS and random providers.
-- [ ] Create the secret by CLI (if not already created) and import it into `infrastructure/auth0/development` so Terraform manages it:
-  - [ ] Create: `aws secretsmanager create-secret --profile development-pack-draft --region us-west-2 --name pack-draft/development/auth0-terraform --description "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." --tags Key=Name,Value=pack-draft-development-auth0-terraform`
-  - [ ] Import: `terraform -chdir=infrastructure/auth0/development import aws_secretsmanager_secret.auth0_terraform "$(aws secretsmanager describe-secret --profile development-pack-draft --region us-west-2 --secret-id pack-draft/development/auth0-terraform --query ARN --output text)"`
+- [x] `cd infrastructure/auth0/development && terraform init`. This downloads the Auth0, AWS and random providers.
+- [x] Create the secret by CLI (if not already created) and import it into `infrastructure/auth0/development` so Terraform manages it:
+  - [x] Create: `aws secretsmanager create-secret --profile development-pack-draft --region us-west-2 --name pack-draft/development/auth0-terraform --description "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." --tags Key=Name,Value=pack-draft-development-auth0-terraform`
+  - [x] Import: `terraform -chdir=infrastructure/auth0/development import aws_secretsmanager_secret.auth0_terraform "$(aws secretsmanager describe-secret --profile development-pack-draft --region us-west-2 --secret-id pack-draft/development/auth0-terraform --query ARN --output text)"`
 - [ ] Fill in `infrastructure/auth0/development/terraform.tfvars` (tenant domain, bundle ID prefix, scheme, claims namespace, test user emails). Leave Google and Apple blank until you have credentials. The claims namespace is `https://packdraft-dev-api.nocturnedev.ca/`.
 - [ ] `pnpm infra:fmt`, `pnpm infra:auth0:validate`, `pnpm infra:auth0:plan`. Read the plan and confirm the secret is managed in Terraform (`terraform -chdir=infrastructure/auth0/development state show aws_secretsmanager_secret.auth0_terraform` shows it in state and the plan does not recreate it).
 - [ ] `pnpm infra:auth0:apply`. PR 1 must already be applied so the secret containers exist. This first apply is local, and it creates the state in S3 that CI uses from PR 3 on.
@@ -246,7 +246,7 @@ Agent:
 
 You:
 
-- [ ] Confirm the credentials secret has a value (the `put-secret-value` step in PR 1): `aws secretsmanager get-secret-value --profile development-pack-draft --secret-id pack-draft/development/auth0-terraform --query SecretString --output text` prints JSON.
+- [] Confirm the credentials secret has a value (the `put-secret-value` step in PR 1): `aws secretsmanager get-secret-value --profile development-pack-draft --secret-id pack-draft/development/auth0-terraform --query SecretString --output text` prints JSON.
 - [ ] Open a test PR that touches only an Auth0 file, for example a tag or a comment in the module. Check that `check` and `auth0` run (plan in the job summary, apply a no-op) and `backend` is skipped.
 - [ ] Open a test PR that touches only `apps/api/`. Check that `auth0` is skipped and `backend` still runs.
 - [ ] Open a test PR that touches both. Check that `auth0` finishes before `backend` starts.
