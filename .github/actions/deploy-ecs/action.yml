@@ -36,6 +36,37 @@ runs:
           --task-definition "${TASK_FAMILY}" \
           --query taskDefinition > "${RUNNER_TEMP}/task-definition.json"
 
+        # Preflight: verify every Secrets Manager secret referenced by the task
+        # definition has an AWSCURRENT version so we fail fast instead of
+        # waiting for aws ecs wait services-stable to time out.
+        secret_arns="$(jq -r '
+          [.containerDefinitions[].secrets[]?.valueFrom
+           | select(startswith("arn:aws:secretsmanager:"))
+           | split(":")[0:7] | join(":")]
+          | unique[]
+        ' "${RUNNER_TEMP}/task-definition.json")"
+
+        missing_secrets=()
+        while IFS= read -r secret_arn; do
+          [[ -z "${secret_arn}" ]] && continue
+          stages="$(aws secretsmanager describe-secret \
+            --secret-id "${secret_arn}" \
+            --query 'VersionIdsToStages' \
+            --output json)"
+          has_current="$(jq -r 'if . == null then "false" else ([.[] | index("AWSCURRENT") != null] | any | tostring) end' <<< "${stages}")"
+          if [[ "${has_current}" != "true" ]]; then
+            missing_secrets+=("${secret_arn}")
+          fi
+        done <<< "${secret_arns}"
+
+        if (( ${#missing_secrets[@]} > 0 )); then
+          echo "::error::ECS task definition references Secrets Manager secrets with no AWSCURRENT value:"
+          for secret_arn in "${missing_secrets[@]}"; do
+            echo "  - ${secret_arn}"
+          done
+          exit 1
+        fi
+
         jq --arg image "${IMAGE}" --arg name "${CONTAINER_NAME}" --arg release "${RELEASE}" '
           .containerDefinitions |= map(
             if .name == $name then

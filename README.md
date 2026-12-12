@@ -153,15 +153,23 @@ Run a script in one package with `pnpm --filter @pack-draft/api <script>`.
 
 ## CI/CD
 
-| Environment | Trigger                         | Workflow                        |
-| ----------- | ------------------------------- | ------------------------------- |
-| development | Pull request opened or updated  | `development-backend.yml`       |
-| staging     | PR merged into `main`           | `staging-backend.yml` (stub)    |
-| production  | Tagged GitHub Release published | `production-backend.yml` (stub) |
+| Environment | Trigger                         | Workflow                                                       |
+| ----------- | ------------------------------- | -------------------------------------------------------------- |
+| development | Pull request opened or updated  | `development.yml` (calls `development-auth0.yml`, `development-backend.yml`) |
+| staging     | PR merged into `main`           | `staging-backend.yml`, `staging-auth0.yml` (stubs)             |
+| production  | Tagged GitHub Release published | `production-backend.yml`, `production-auth0.yml` (stubs)       |
 
-Backend workflows run only when `apps/api/**`, `infrastructure/**`, the matching workflow file, or `.github/actions/**` change (`workflow_dispatch` still runs on demand). Mobile-only and docs-only PRs skip them.
+`development.yml` is the only development workflow that listens for pull requests. Its `changes` job checks which paths changed, runs `check` once (format, lint, type check, test, build) if anything relevant changed, then runs `auth0` and `backend` in order when their paths changed. Docs-only PRs skip all stages. `workflow_dispatch` on `development.yml` lets you select stages manually.
 
-`development-backend.yml` is one job. In order: format, lint, type check, test, and build; Terraform plan/apply (existing lambdas only); push API and lambda images to ECR; Terraform plan/apply again (create any new lambdas now that images exist); update lambda code; deploy ECS; run the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
+`development-backend.yml` runs Terraform plan/apply (existing lambdas only), pushes API and lambda images to ECR, runs Terraform plan/apply again (creating any new lambdas now that images exist), updates lambda code, deploys ECS, and runs the `migrate` lambda last. Each step is a composite action in [`.github/actions/`](.github/actions/), so staging and production can reuse them.
+
+### Auth0 deploys
+
+Pull requests that change `infrastructure/auth0/development/**`, `infrastructure/modules/auth0/**`, `.github/workflows/development-auth0.yml`, `.github/actions/auth0-credentials/**`, `.github/actions/terraform-plan/**`, or `.github/actions/terraform-apply/**` trigger `development-auth0.yml` through `development.yml`. You can also run `development-auth0.yml` directly via `workflow_dispatch`.
+
+Auth0 Terraform provider credentials live in AWS Secrets Manager at `pack-draft/development/auth0-terraform` (JSON with `domain`, `client_id`, `client_secret`, populated by hand). The `auth0-credentials` composite action reads that secret via the OIDC deployer role and masks the values before running Terraform.
+
+`infra-destroy.yml` tears down only the AWS stack (`infrastructure/environments/development`). It does not remove Auth0 resources.
 
 `infra-destroy.yml` is manual (`workflow_dispatch`) with a typed `development` confirmation.
 

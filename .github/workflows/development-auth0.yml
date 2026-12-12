@@ -1,0 +1,52 @@
+name: Development Auth0
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  TERRAFORM_DIR: infrastructure/auth0/development
+
+jobs:
+  auth0:
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOYER }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: ./.github/actions/auth0-credentials
+
+      - uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
+      - uses: ./.github/actions/terraform-apply
+        with:
+          working-directory: ${{ env.TERRAFORM_DIR }}
+
+      - name: Write Auth0 outputs to job summary
+        shell: bash
+        working-directory: ${{ env.TERRAFORM_DIR }}
+        run: |
+          set -euo pipefail
+          issuer="$(terraform output -raw issuer)"
+          audience="$(terraform output -raw audience)"
+          native_client_id="$(terraform output -raw native_client_id)"
+          {
+            echo "## Auth0 outputs"
+            echo ""
+            echo "| Output | Value |"
+            echo "| --- | --- |"
+            echo "| \`issuer\` | \`${issuer}\` |"
+            echo "| \`audience\` | \`${audience}\` |"
+            echo "| \`native_client_id\` | \`${native_client_id}\` |"
+          } >> "${GITHUB_STEP_SUMMARY}"

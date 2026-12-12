@@ -152,39 +152,39 @@ Branch: `feat/auth0-terraform`
 
 Agent: `infrastructure/modules/auth0`
 
-- [ ] `versions.tf`: `auth0/auth0` (`~> 1.60`), `hashicorp/aws`, `hashicorp/random`.
-- [ ] `variables.tf`: `environment`, `project_name`, `api_audience`, `app_scheme`, `ios_bundle_id`, `android_package`, `claims_namespace`, `google_client_id`, `google_client_secret` (sensitive), `apple_services_id`, `apple_team_id`, `apple_key_id`, `apple_private_key` (sensitive), `test_user_emails` (list), `secret_name_prefix`. All strings default blank. In the development `terraform.tfvars`, `claims_namespace` is `https://packdraft-dev-api.nocturnedev.ca/`. It must end with `/`, and a `precondition` checks this.
-- [ ] **API resource** (BE-AUTH-1, 2): `auth0_resource_server` with identifier `var.api_audience`, a 1-hour access token, `allow_offline_access = true`.
-- [ ] **Native app** (BE-AUTH-3): `auth0_client`, `app_type = native`, grants `authorization_code` and `refresh_token`, refresh token rotation on, callbacks and logout URLs built from `app_scheme`. A `precondition` fails apply if `app_scheme` is blank. Refresh token lifetime set to the longest the Free plan allows (BE-AUTH-4). Confirm the limit in the device spike.
-- [ ] **Email and password** (BE-AUTH-5): database connection with email verification on, password policy `good`, brute-force protection and suspicious-IP throttling on. Enabled only for the native app.
-- [ ] **Google** (BE-AUTH-6): `count = 0` when `google_client_id` is blank.
-- [ ] **Apple** (BE-AUTH-6): written in full, with `count = 0` when `apple_services_id` is blank. That is the stub until D1 exists. The iOS callback and logout URLs on the native app are added only when `ios_bundle_id` is not blank.
-- [ ] **Post-login Action** (BE-AUTH-9, 10): `actions/post-login.js`.
-  - [ ] Adds `email`, `email_verified` and `identity_provider` to the access token under `claims_namespace`.
-  - [ ] Tier 1 account conflict: looks up users with the same verified email on a different connection, and denies the sign-in with a clear message. It never links accounts.
-  - [ ] If the lookup cannot reach the Management API, it fails closed and says so in a code comment.
-  - [ ] Bound with `auth0_trigger_actions`.
-- [ ] **Pre-registration Action** (BE-AUTH-11, should): `actions/pre-user-registration.js` blocks a short list of disposable email domains.
-- [ ] **M2M application** (BE-AUTH-12): `auth0_client` non-interactive, with an `auth0_client_grant` on the Management API, scopes `read:users` and `update:users` only. The post-login Action reuses these credentials for its lookup, through Action secrets.
-- [ ] **Test users** (BE-AUTH-13): `auth0_user` for each email in `test_user_emails`, `email_verified = true`, password from `random_password`.
-- [ ] **Secrets Manager values**: write `{ client_id, client_secret, domain }` for the M2M app into `pack-draft/development/auth0-m2m` (created in PR 1), and the test user passwords into a second secret named from `secret_name_prefix`. The PostHog key is not written here, so it stays out of Terraform state.
-- [ ] Outputs: `issuer`, `audience`, `native_client_id`, `m2m_secret_arn`, `test_users_secret_arn`. None is sensitive except the secret ARNs, which are not secret values.
+- [x] `versions.tf`: `auth0/auth0` (`~> 1.60`), `hashicorp/aws`, `hashicorp/random`.
+- [x] `variables.tf`: `environment`, `project_name`, `api_audience`, `app_scheme`, `ios_bundle_id`, `android_package`, `claims_namespace`, `google_client_id`, `google_client_secret` (sensitive), `apple_services_id`, `apple_team_id`, `apple_key_id`, `apple_private_key` (sensitive), `test_user_emails` (list), `secret_name_prefix`. All strings default blank. In the development `terraform.tfvars`, `claims_namespace` is `https://packdraft-dev-api.nocturnedev.ca/`. It must end with `/`, and a `precondition` checks this.
+- [x] **API resource** (BE-AUTH-1, 2): `auth0_resource_server` with identifier `var.api_audience`, a 1-hour access token, `allow_offline_access = true`.
+- [x] **Native app** (BE-AUTH-3): `auth0_client`, `app_type = native`, grants `authorization_code` and `refresh_token`, refresh token rotation on, callbacks and logout URLs built from `app_scheme`. A `precondition` fails apply if `app_scheme` is blank. Refresh token lifetime set to the longest the Free plan allows (BE-AUTH-4). Confirm the limit in the device spike.
+- [x] **Email and password** (BE-AUTH-5): database connection with email verification on, password policy `good`, brute-force protection and suspicious-IP throttling on. Enabled only for the native app.
+- [x] **Google** (BE-AUTH-6): `count = 0` when `google_client_id` is blank.
+- [x] **Apple** (BE-AUTH-6): written in full, with `count = 0` when `apple_services_id` is blank. That is the stub until D1 exists. The iOS callback and logout URLs on the native app are added only when `ios_bundle_id` is not blank.
+- [x] **Post-login Action** (BE-AUTH-9, 10): `actions/post-login.js`.
+  - [x] Adds `email`, `email_verified` and `identity_provider` to the access token under `claims_namespace`.
+  - [x] Tier 1 account conflict: looks up users with the same verified email on a different connection, and denies the sign-in with a clear message. It never links accounts.
+  - [x] If the lookup cannot reach the Management API, it fails closed and says so in a code comment.
+  - [x] Bound with `auth0_trigger_actions`.
+- [x] **Pre-registration Action** (BE-AUTH-11, should): `actions/pre-user-registration.js` blocks a short list of disposable email domains.
+- [x] **M2M application** (BE-AUTH-12): `auth0_client` non-interactive, with an `auth0_client_grant` on the Management API, scopes `read:users` and `update:users` only. The post-login Action reuses these credentials for its lookup, through Action secrets.
+- [x] **Test users** (BE-AUTH-13): `auth0_user` for each email in `test_user_emails`, `email_verified = true`, password from `random_password`.
+- [x] **Secrets Manager values**: write `{ client_id, client_secret, domain }` for the M2M app into `pack-draft/development/auth0-m2m` (created in PR 1), and the test user passwords into a second secret named from `secret_name_prefix`. The PostHog key is not written here, so it stays out of Terraform state.
+- [x] Outputs: `issuer`, `audience`, `native_client_id`, `m2m_secret_arn`, `test_users_secret_arn`. None is sensitive except the secret ARNs, which are not secret values.
 
 Agent: roots
 
-- [ ] `infrastructure/auth0/development/`: `versions.tf`, `providers.tf` (Auth0 provider reads `AUTH0_*` env vars, AWS provider uses the development profile and `us-west-2`), `backend.tf` (S3 bucket `pack-draft-development-terraform-state-105558605817`, key `development/auth0/terraform.tfstate`, `use_lockfile = true`), `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars` with blanks, and `aws_secretsmanager_secret.auth0_terraform` defined in Terraform so the imported secret is managed there.
-- [ ] `infrastructure/auth0/staging/` and `infrastructure/auth0/production/`: same files, **stubs**. Blank `terraform.tfvars`, a `backend.tf` with a blank bucket and a comment, no state, never applied. A README line in each says so.
-- [ ] `infrastructure/auth0/.env.example` with blank `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`.
-- [ ] Scripts in `infrastructure/scripts/` and root `package.json`: `infra:auth0:fmt`, `infra:auth0:validate`, `infra:auth0:plan`, `infra:auth0:apply`. `TF_ENV` selects the root, like the existing scripts. The staging and production roots validate with `-backend=false` only.
-- [ ] README: `infrastructure/auth0/README.md` with the bootstrap steps from Phase 0, the apply order, how to set the PostHog secret, and a table of what to fill in per environment.
-- [ ] `.gitignore` covers `infrastructure/auth0/.env`.
+- [x] `infrastructure/auth0/development/`: `versions.tf`, `providers.tf` (Auth0 provider reads `AUTH0_*` env vars, AWS provider uses the development profile and `us-west-2`), `backend.tf` (S3 bucket `pack-draft-development-terraform-state-105558605817`, key `development/auth0/terraform.tfstate`, `use_lockfile = true`), `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars` with blanks, and `aws_secretsmanager_secret.auth0_terraform` defined in Terraform so the imported secret is managed there.
+- [x] `infrastructure/auth0/staging/` and `infrastructure/auth0/production/`: same files, **stubs**. Blank `terraform.tfvars`, a `backend.tf` with a blank bucket and a comment, no state, never applied. A README line in each says so.
+- [x] `infrastructure/auth0/.env.example` with blank `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`.
+- [x] Scripts in `infrastructure/scripts/` and root `package.json`: `infra:auth0:fmt`, `infra:auth0:validate`, `infra:auth0:plan`, `infra:auth0:apply`. `TF_ENV` selects the root, like the existing scripts. The staging and production roots validate with `-backend=false` only.
+- [x] README: `infrastructure/auth0/README.md` with the bootstrap steps from Phase 0, the apply order, how to set the PostHog secret, and a table of what to fill in per environment.
+- [x] `.gitignore` covers `infrastructure/auth0/.env`.
 
 You:
 
 - [ ] `cd infrastructure/auth0/development && terraform init`. This downloads the Auth0, AWS and random providers.
-- [ ] Create the secret by CLI (if not already created) and import it into `infrastructure/auth0/development` so Terraform manages it:
-  - [ ] Create: `aws secretsmanager create-secret --profile development-pack-draft --region us-west-2 --name pack-draft/development/auth0-terraform --description "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." --tags Key=Name,Value=pack-draft-development-auth0-terraform`
-  - [ ] Import: `terraform -chdir=infrastructure/auth0/development import aws_secretsmanager_secret.auth0_terraform "$(aws secretsmanager describe-secret --profile development-pack-draft --region us-west-2 --secret-id pack-draft/development/auth0-terraform --query ARN --output text)"`
+- [x] Create the secret by CLI (if not already created) and import it into `infrastructure/auth0/development` so Terraform manages it:
+  - [x] Create: `aws secretsmanager create-secret --profile development-pack-draft --region us-west-2 --name pack-draft/development/auth0-terraform --description "JSON with domain, client_id, client_secret for the Auth0 Terraform provider. Value is set by hand." --tags Key=Name,Value=pack-draft-development-auth0-terraform`
+  - [x] Import: `terraform -chdir=infrastructure/auth0/development import aws_secretsmanager_secret.auth0_terraform "$(aws secretsmanager describe-secret --profile development-pack-draft --region us-west-2 --secret-id pack-draft/development/auth0-terraform --query ARN --output text)"`
 - [ ] Fill in `infrastructure/auth0/development/terraform.tfvars` (tenant domain, bundle ID prefix, scheme, claims namespace, test user emails). Leave Google and Apple blank until you have credentials. The claims namespace is `https://packdraft-dev-api.nocturnedev.ca/`.
 - [ ] `pnpm infra:fmt`, `pnpm infra:auth0:validate`, `pnpm infra:auth0:plan`. Read the plan and confirm the secret is managed in Terraform (`terraform -chdir=infrastructure/auth0/development state show aws_secretsmanager_secret.auth0_terraform` shows it in state and the plan does not recreate it).
 - [ ] `pnpm infra:auth0:apply`. PR 1 must already be applied so the secret containers exist. This first apply is local, and it creates the state in S3 that CI uses from PR 3 on.
@@ -216,33 +216,33 @@ flowchart LR
 
 Agent:
 
-- [ ] Composite action `.github/actions/auth0-credentials`: reads the secret `pack-draft/development/auth0-terraform` (created in PR 1, value put in by you) with the OIDC session already set up, calls `::add-mask::` on each value, and writes `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` to `GITHUB_ENV`. It fails with a clear message if the secret has no value yet.
-- [ ] **Orchestrator** `.github/workflows/development.yml`. It is the only development workflow that listens for pull requests.
-  - [ ] Trigger: pull request opened, updated or reopened (no `paths:` filter, the `changes` job does the filtering), and `workflow_dispatch` with boolean inputs `auth0`, `backend`, `mobile` (all default true) that replace change detection.
-  - [ ] `permissions: id-token: write, contents: read` at the top. A called workflow cannot raise these. `concurrency: group: development`, `cancel-in-progress: false`. Called workflows get `secrets: inherit`.
-  - [ ] Job `changes`: checks out with enough history, compares the PR base SHA to `HEAD` with `git diff --name-only`, and outputs `auth0`, `backend`, `mobile` as `true` or `false`. No third-party path-filter action. The file lists are:
+- [x] Composite action `.github/actions/auth0-credentials`: reads the secret `pack-draft/development/auth0-terraform` (created in PR 1, value put in by you) with the OIDC session already set up, calls `::add-mask::` on each value, and writes `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` to `GITHUB_ENV`. It fails with a clear message if the secret has no value yet.
+- [x] **Orchestrator** `.github/workflows/development.yml`. It is the only development workflow that listens for pull requests.
+  - [x] Trigger: pull request opened, updated or reopened (no `paths:` filter, the `changes` job does the filtering), and `workflow_dispatch` with boolean inputs `auth0`, `backend`, `mobile` (all default true) that replace change detection.
+  - [x] `permissions: id-token: write, contents: read` at the top. A called workflow cannot raise these. `concurrency: group: development`, `cancel-in-progress: false`. Called workflows get `secrets: inherit`.
+  - [x] Job `changes`: checks out with enough history, compares the PR base SHA to `HEAD` with `git diff --name-only`, and outputs `auth0`, `backend`, `mobile` as `true` or `false`. No third-party path-filter action. The file lists are:
     - Auth0: `infrastructure/auth0/development/**`, `infrastructure/modules/auth0/**`, `.github/workflows/development-auth0.yml`, `.github/actions/auth0-credentials/**`.
     - Backend: `apps/api/**`, `infrastructure/**` except the two Auth0 paths above, `.github/workflows/development-backend.yml`, and the backend composite actions (`check`, `deploy-ecs`, `deploy-lambdas`, `invoke-lambda`, `push-images`, `terraform-outputs`).
     - Both Auth0 and Backend: `.github/actions/terraform-plan/**`, `.github/actions/terraform-apply/**`.
     - Mobile (added in PR 9): `apps/mobile/**`, `packages/**`, `pnpm-lock.yaml`, `.github/workflows/development-mobile.yml`.
     - A change to `development.yml` itself runs nothing. Test it with `workflow_dispatch`.
-  - [ ] Job `check`: runs only if any of the three outputs is true. It runs the existing `./.github/actions/check` with the Postgres service container that `development-backend.yml` has today. The `check` step is removed from the backend workflow so checks run once, before Auth0 changes anything.
-  - [ ] Job `auth0`: `needs: [changes, check]`. Runs only if `changes.outputs.auth0 == 'true'` and `check` succeeded. Calls `development-auth0.yml`.
-  - [ ] Job `backend`: `needs: [changes, check, auth0]`. Runs only if `changes.outputs.backend == 'true'`, `check` succeeded, and `auth0` did not fail or get cancelled. The condition starts with `!cancelled()` so a skipped `auth0` does not skip it.
+  - [x] Job `check`: runs only if any of the three outputs is true. It runs the existing `./.github/actions/check` with the Postgres service container that `development-backend.yml` has today. The `check` step is removed from the backend workflow so checks run once, before Auth0 changes anything.
+  - [x] Job `auth0`: `needs: [changes, check]`. Runs only if `changes.outputs.auth0 == 'true'` and `check` succeeded. Calls `development-auth0.yml`.
+  - [x] Job `backend`: `needs: [changes, check, auth0]`. Runs only if `changes.outputs.backend == 'true'`, `check` succeeded, and `auth0` did not fail or get cancelled. The condition starts with `!cancelled()` so a skipped `auth0` does not skip it.
   - [ ] Job `mobile` is added in PR 9, with `needs: [changes, check, backend]` and the same pattern.
-- [ ] **Auth0 workflow** `.github/workflows/development-auth0.yml`. `on: workflow_call` and `workflow_dispatch` only. It has no pull request trigger.
-  - [ ] `environment: development`. Role from `vars.AWS_ROLE_ARN_DEPLOYER`. Third-party actions pinned by commit SHA, using the same pins as the backend workflow.
-  - [ ] Steps: checkout, AWS credentials (OIDC), `auth0-credentials`, `terraform-plan` with `working-directory: infrastructure/auth0/development` (format check, init, validate, plan, plan in the job summary), `terraform-apply` with the saved plan.
-  - [ ] Final step: write the non-sensitive outputs (`issuer`, `audience`, `native_client_id`) to the job summary. You copy these into Expo's environment variables in PR 9.
-  - [ ] Never prints the credentials. The plan has no secret values because the sensitive variables and the M2M secret are marked sensitive.
-- [ ] **Backend workflow** `.github/workflows/development-backend.yml` is changed to match:
-  - [ ] The `pull_request` trigger and its `paths:` list move to the orchestrator. The workflow keeps `workflow_dispatch` and gains `workflow_call`.
-  - [ ] The `concurrency` block and the Postgres service container move to the orchestrator (the service is only needed by the check job). The `check` step is removed.
-  - [ ] The Terraform, image push, Lambda deploy, ECS deploy and migrate steps stay as they are.
-  - [ ] `workflow_dispatch` on this file runs the deploy without checks. Say so in a comment at the top.
-- [ ] **Staging and production stubs** keep their own triggers and only print "not implemented yet": `.github/workflows/staging-auth0.yml` (on pull request merged into `main`, echoes "Staging Auth0 deploy is not implemented yet.") and `.github/workflows/production-auth0.yml` (same trigger as `production-backend.yml`, same echo). They are not part of the development orchestrator.
-- [ ] Confirm the deployer role covers what this workflow does: read and write `development/auth0/*` in the state bucket, read the credentials secret, and write secret versions on the M2M secret and the test users secret. No new permission is expected. If the first run fails on one, note it for a deployer change.
-- [ ] Add a short "Auth0 deploys" section to the root `README.md` CI/CD part: what triggers it, where the credentials live, and that teardown of the AWS stack does not remove Auth0.
+- [x] **Auth0 workflow** `.github/workflows/development-auth0.yml`. `on: workflow_call` and `workflow_dispatch` only. It has no pull request trigger.
+  - [x] `environment: development`. Role from `vars.AWS_ROLE_ARN_DEPLOYER`. Third-party actions pinned by commit SHA, using the same pins as the backend workflow.
+  - [x] Steps: checkout, AWS credentials (OIDC), `auth0-credentials`, `terraform-plan` with `working-directory: infrastructure/auth0/development` (format check, init, validate, plan, plan in the job summary), `terraform-apply` with the saved plan.
+  - [x] Final step: write the non-sensitive outputs (`issuer`, `audience`, `native_client_id`) to the job summary. You copy these into Expo's environment variables in PR 9.
+  - [x] Never prints the credentials. The plan has no secret values because the sensitive variables and the M2M secret are marked sensitive.
+- [x] **Backend workflow** `.github/workflows/development-backend.yml` is changed to match:
+  - [x] The `pull_request` trigger and its `paths:` list move to the orchestrator. The workflow keeps `workflow_dispatch` and gains `workflow_call`.
+  - [x] The `concurrency` block and the Postgres service container move to the orchestrator (the service is only needed by the check job). The `check` step is removed.
+  - [x] The Terraform, image push, Lambda deploy, ECS deploy and migrate steps stay as they are.
+  - [x] `workflow_dispatch` on this file runs the deploy without checks. Say so in a comment at the top.
+- [x] **Staging and production stubs** keep their own triggers and only print "not implemented yet": `.github/workflows/staging-auth0.yml` (on pull request merged into `main`, echoes "Staging Auth0 deploy is not implemented yet.") and `.github/workflows/production-auth0.yml` (same trigger as `production-backend.yml`, same echo). They are not part of the development orchestrator.
+- [x] Confirm the deployer role covers what this workflow does: read and write `development/auth0/*` in the state bucket, read the credentials secret, and write secret versions on the M2M secret and the test users secret. No new permission is expected. If the first run fails on one, note it for a deployer change.
+- [x] Add a short "Auth0 deploys" section to the root `README.md` CI/CD part: what triggers it, where the credentials live, and that teardown of the AWS stack does not remove Auth0.
 
 You:
 

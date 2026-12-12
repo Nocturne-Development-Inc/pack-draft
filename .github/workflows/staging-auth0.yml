@@ -1,0 +1,23 @@
+name: Staging Auth0
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths:
+      - 'infrastructure/auth0/staging/**'
+      - 'infrastructure/modules/auth0/**'
+      - '.github/workflows/staging-auth0.yml'
+      - '.github/actions/auth0-credentials/**'
+      - '.github/actions/terraform-plan/**'
+      - '.github/actions/terraform-apply/**'
+
+permissions:
+  contents: read
+
+jobs:
+  stub:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Staging Auth0 deploy is not implemented yet."
